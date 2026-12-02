@@ -8,6 +8,8 @@ import com.autoadda.apis.vehicle.entity.CarpoolListing;
 import com.autoadda.apis.vehicle.enums.CarpoolConnectionStatus;
 import com.autoadda.apis.vehicle.enums.CarpoolListingStatus;
 import com.autoadda.apis.vehicle.enums.CarpoolListingType;
+import com.autoadda.apis.vehicle.enums.DriverGender;
+import com.autoadda.apis.vehicle.enums.DriverGenderPreference;
 import com.autoadda.apis.vehicle.exception.InvalidInputException;
 import com.autoadda.apis.vehicle.mapper.CarpoolConnectionMapper;
 import com.autoadda.apis.vehicle.mapper.CarpoolListingMapper;
@@ -128,6 +130,19 @@ public class CarpoolConnectionServiceImpl implements CarpoolConnectionService {
                     .build();
         }
 
+        int seatsRequested = request.getSeatsRequested() != null && request.getSeatsRequested() > 0
+                ? request.getSeatsRequested() : 1;
+        CarpoolListing offerListing = requesterListing.getType() == CarpoolListingType.OFFER
+                ? requesterListing : targetListing;
+        if (offerListing.getAvailableSeats() != null && offerListing.getAvailableSeats() < seatsRequested) {
+            return GenericResponse.builder()
+                    .status(ERROR)
+                    .code("400")
+                    .message("Not enough seats available on this offer (available: "
+                            + offerListing.getAvailableSeats() + ", requested: " + seatsRequested + ")")
+                    .build();
+        }
+
         boolean alreadyRequested = connectionRepository.existsByRequesterUserIdAndTargetListingIdAndStatusInAndIsDeletedFalse(
                 requesterUserId, targetListing.getId(),
                 List.of(CarpoolConnectionStatus.PENDING, CarpoolConnectionStatus.ACCEPTED));
@@ -140,6 +155,7 @@ public class CarpoolConnectionServiceImpl implements CarpoolConnectionService {
         }
 
         CarpoolConnection connection = connectionMapper.toEntity(request, requesterListing, targetListing);
+        connection.setSeatsRequested(seatsRequested);
         CarpoolConnection savedConnection = connectionRepository.save(connection);
 
         log.info("Carpool connection request created with ID: {}", savedConnection.getId());
@@ -190,6 +206,16 @@ public class CarpoolConnectionServiceImpl implements CarpoolConnectionService {
 
         CarpoolListing requesterListing = listingRepository.findById(connection.getRequesterListingId()).orElse(null);
         CarpoolListing targetListing = listingRepository.findById(connection.getTargetListingId()).orElse(null);
+
+        CarpoolListing offerListing = resolveOfferListing(requesterListing, targetListing);
+        if (offerListing != null && offerListing.getAvailableSeats() != null) {
+            int remaining = Math.max(0, offerListing.getAvailableSeats() - savedConnection.getSeatsRequested());
+            offerListing.setAvailableSeats(remaining);
+            if (remaining == 0) {
+                offerListing.setStatus(CarpoolListingStatus.COMPLETED);
+            }
+            listingRepository.save(offerListing);
+        }
 
         notificationService.sendConnectionAcceptedNotification(savedConnection, requesterListing, targetListing);
 
@@ -271,14 +297,16 @@ public class CarpoolConnectionServiceImpl implements CarpoolConnectionService {
                     .build();
         }
 
-        if (connection.getStatus() != CarpoolConnectionStatus.PENDING) {
+        if (connection.getStatus() != CarpoolConnectionStatus.PENDING
+                && connection.getStatus() != CarpoolConnectionStatus.ACCEPTED) {
             return GenericResponse.builder()
                     .status(ERROR)
                     .code("400")
-                    .message("Only pending connection requests can be cancelled")
+                    .message("Only pending or accepted connections can be cancelled")
                     .build();
         }
 
+        boolean wasAccepted = connection.getStatus() == CarpoolConnectionStatus.ACCEPTED;
         connection.setStatus(CarpoolConnectionStatus.CANCELLED);
         connection.setRespondedAt(LocalDateTime.now());
         CarpoolConnection savedConnection = connectionRepository.save(connection);
@@ -287,6 +315,17 @@ public class CarpoolConnectionServiceImpl implements CarpoolConnectionService {
 
         CarpoolListing requesterListing = listingRepository.findById(connection.getRequesterListingId()).orElse(null);
         CarpoolListing targetListing = listingRepository.findById(connection.getTargetListingId()).orElse(null);
+
+        if (wasAccepted) {
+            CarpoolListing offerListing = resolveOfferListing(requesterListing, targetListing);
+            if (offerListing != null && offerListing.getAvailableSeats() != null) {
+                offerListing.setAvailableSeats(offerListing.getAvailableSeats() + savedConnection.getSeatsRequested());
+                if (offerListing.getStatus() == CarpoolListingStatus.COMPLETED) {
+                    offerListing.setStatus(CarpoolListingStatus.ACTIVE);
+                }
+                listingRepository.save(offerListing);
+            }
+        }
 
         notificationService.sendConnectionCancelledNotification(savedConnection, requesterListing, targetListing);
 
@@ -346,8 +385,22 @@ public class CarpoolConnectionServiceImpl implements CarpoolConnectionService {
         boolean routeMatches = addressesMatch(offerListing.getOriginAddress(), seekerListing.getOriginAddress())
                 && addressesMatch(offerListing.getDestinationAddress(), seekerListing.getDestinationAddress());
         boolean budgetCompatible = seekerListing.getBudget().compareTo(offerListing.getBudget()) >= 0;
+        boolean directionMatches = offerListing.getTripDirection() == seekerListing.getTripDirection();
 
-        return routeMatches && budgetCompatible;
+        boolean genderMatches = true;
+        DriverGenderPreference pref = seekerListing.getDriverGenderPreference();
+        if (pref != null && pref != DriverGenderPreference.ANY) {
+            DriverGender required = pref == DriverGenderPreference.FEMALE_ONLY ? DriverGender.FEMALE : DriverGender.MALE;
+            genderMatches = offerListing.getDriverGender() != null && offerListing.getDriverGender() == required;
+        }
+
+        return routeMatches && budgetCompatible && directionMatches && genderMatches;
+    }
+
+    private CarpoolListing resolveOfferListing(CarpoolListing listingA, CarpoolListing listingB) {
+        if (listingA != null && listingA.getType() == CarpoolListingType.OFFER) return listingA;
+        if (listingB != null && listingB.getType() == CarpoolListingType.OFFER) return listingB;
+        return null;
     }
 
     /**
@@ -381,6 +434,9 @@ public class CarpoolConnectionServiceImpl implements CarpoolConnectionService {
         listingRequest.setBudget(details.getBudget());
         listingRequest.setAvailableSeats(type == CarpoolListingType.OFFER ? details.getAvailableSeats() : null);
         listingRequest.setCarDescription(type == CarpoolListingType.OFFER ? details.getCarDescription() : null);
+        listingRequest.setFrequency(details.getFrequency());
+        listingRequest.setTripDirection(details.getTripDirection());
+        listingRequest.setDriverGender(type == CarpoolListingType.OFFER ? details.getDriverGender() : null);
 
         CarpoolListing listing = listingMapper.toEntity(listingRequest, userId);
         listing.setDiscoverable(false);

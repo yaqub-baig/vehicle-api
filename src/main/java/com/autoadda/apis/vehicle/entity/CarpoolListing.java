@@ -1,7 +1,11 @@
 package com.autoadda.apis.vehicle.entity;
 
+import com.autoadda.apis.vehicle.enums.CarpoolFrequency;
 import com.autoadda.apis.vehicle.enums.CarpoolListingStatus;
 import com.autoadda.apis.vehicle.enums.CarpoolListingType;
+import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
+import com.autoadda.apis.vehicle.enums.DriverGender;
+import com.autoadda.apis.vehicle.enums.DriverGenderPreference;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -66,6 +70,22 @@ public class CarpoolListing {
     private String carDescription;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "frequency", nullable = false)
+    private CarpoolFrequency frequency;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "trip_direction", nullable = false)
+    private CarpoolTripDirection tripDirection;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "driver_gender")
+    private DriverGender driverGender;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "driver_gender_preference")
+    private DriverGenderPreference driverGenderPreference;
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private CarpoolListingStatus status;
 
@@ -95,6 +115,12 @@ public class CarpoolListing {
         }
         if (discoverable == null) {
             discoverable = true;
+        }
+        if (frequency == null) {
+            frequency = CarpoolFrequency.ONE_TIME;
+        }
+        if (tripDirection == null) {
+            tripDirection = CarpoolTripDirection.ONE_WAY;
         }
     }
 

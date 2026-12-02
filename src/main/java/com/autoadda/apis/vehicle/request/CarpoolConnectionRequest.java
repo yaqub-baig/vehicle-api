@@ -22,4 +22,6 @@ public class CarpoolConnectionRequest {
     private Long targetListingId;
 
     private String message;
+
+    private Integer seatsRequested;
 }

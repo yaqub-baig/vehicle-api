@@ -2,8 +2,11 @@ package com.autoadda.apis.vehicle.service.impl;
 
 import com.autoadda.apis.vehicle.dao.CarpoolListingRepository;
 import com.autoadda.apis.vehicle.entity.CarpoolListing;
+import com.autoadda.apis.vehicle.enums.CarpoolFrequency;
 import com.autoadda.apis.vehicle.enums.CarpoolListingStatus;
 import com.autoadda.apis.vehicle.enums.CarpoolListingType;
+import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
+import com.autoadda.apis.vehicle.enums.DriverGender;
 import com.autoadda.apis.vehicle.mapper.CarpoolListingMapper;
 import com.autoadda.apis.vehicle.request.CarpoolListingRequest;
 import com.autoadda.apis.vehicle.response.GenericResponse;
@@ -206,11 +209,26 @@ public class CarpoolListingServiceImpl implements CarpoolListingService {
         Long originTerritoryAreaId = listing.getOriginAddress().getTerritoryArea().getId();
         Long destinationTerritoryAreaId = listing.getDestinationAddress().getTerritoryArea().getId();
 
-        List<CarpoolListing> matches = listing.getType() == CarpoolListingType.SEEKER
-                ? listingRepository.findMatchingOffersForSeeker(originTerritoryAreaId, destinationTerritoryAreaId,
-                        userId, listing.getBudget(), LocalDateTime.now())
-                : listingRepository.findMatchingSeekersForOffer(originTerritoryAreaId, destinationTerritoryAreaId,
-                        userId, listing.getBudget(), LocalDateTime.now());
+        List<CarpoolListing> matches;
+        if (listing.getType() == CarpoolListingType.SEEKER) {
+            DriverGender requiredGender = null;
+            if (listing.getDriverGenderPreference() != null) {
+                switch (listing.getDriverGenderPreference()) {
+                    case FEMALE_ONLY -> requiredGender = DriverGender.FEMALE;
+                    case MALE_ONLY -> requiredGender = DriverGender.MALE;
+                    default -> requiredGender = null;
+                }
+            }
+            matches = listingRepository.findMatchingOffersForSeeker(
+                    originTerritoryAreaId, destinationTerritoryAreaId,
+                    userId, listing.getBudget(), LocalDateTime.now(),
+                    listing.getTripDirection(), requiredGender);
+        } else {
+            matches = listingRepository.findMatchingSeekersForOffer(
+                    originTerritoryAreaId, destinationTerritoryAreaId,
+                    userId, listing.getBudget(), LocalDateTime.now(),
+                    listing.getTripDirection());
+        }
 
         return GenericResponse.builder()
                 .status(SUCCESS)
@@ -221,9 +239,12 @@ public class CarpoolListingServiceImpl implements CarpoolListingService {
     }
 
     @Override
-    public GenericResponse browseListings(CarpoolListingType type, Long originTerritoryAreaId, Long destinationTerritoryAreaId) {
+    public GenericResponse browseListings(CarpoolListingType type, Long originTerritoryAreaId,
+                                           Long destinationTerritoryAreaId, CarpoolFrequency frequency,
+                                           CarpoolTripDirection tripDirection, DriverGender driverGender) {
         List<CarpoolListing> listings = listingRepository
-                .browseListings(type, originTerritoryAreaId, destinationTerritoryAreaId, CarpoolListingStatus.ACTIVE);
+                .browseListings(type, originTerritoryAreaId, destinationTerritoryAreaId,
+                        frequency, tripDirection, driverGender, CarpoolListingStatus.ACTIVE);
 
         return GenericResponse.builder()
                 .status(SUCCESS)
@@ -254,6 +275,12 @@ public class CarpoolListingServiceImpl implements CarpoolListingService {
             // SEEKER listings never carry offer-only fields, even if the client sent them.
             request.setAvailableSeats(null);
             request.setCarDescription(null);
+            request.setDriverGender(null);
+        }
+
+        if (request.getType() == CarpoolListingType.OFFER) {
+            // OFFER listings never carry seeker-only fields.
+            request.setDriverGenderPreference(null);
         }
 
         return null;

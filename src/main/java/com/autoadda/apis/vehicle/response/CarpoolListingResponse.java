@@ -1,7 +1,11 @@
 package com.autoadda.apis.vehicle.response;
 
+import com.autoadda.apis.vehicle.enums.CarpoolFrequency;
 import com.autoadda.apis.vehicle.enums.CarpoolListingStatus;
 import com.autoadda.apis.vehicle.enums.CarpoolListingType;
+import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
+import com.autoadda.apis.vehicle.enums.DriverGender;
+import com.autoadda.apis.vehicle.enums.DriverGenderPreference;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -27,6 +31,10 @@ public class CarpoolListingResponse {
     private Integer availableSeats;
     private String carDescription;
     private CarpoolListingStatus status;
+    private CarpoolFrequency frequency;
+    private CarpoolTripDirection tripDirection;
+    private DriverGender driverGender;
+    private DriverGenderPreference driverGenderPreference;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

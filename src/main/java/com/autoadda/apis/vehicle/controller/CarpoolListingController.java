@@ -1,6 +1,9 @@
 package com.autoadda.apis.vehicle.controller;
 
+import com.autoadda.apis.vehicle.enums.CarpoolFrequency;
 import com.autoadda.apis.vehicle.enums.CarpoolListingType;
+import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
+import com.autoadda.apis.vehicle.enums.DriverGender;
 import com.autoadda.apis.vehicle.request.CarpoolListingRequest;
 import com.autoadda.apis.vehicle.response.GenericResponse;
 import com.autoadda.apis.vehicle.service.CarpoolListingService;
@@ -93,14 +96,19 @@ public class CarpoolListingController {
     }
 
     /**
-     * Browse active listings by type, optionally filtered by route
+     * Browse active listings by type, optionally filtered by route, frequency, direction and driver gender.
      * GET /carpool-listings/browse?type=OFFER&originTerritoryAreaId=1&destinationTerritoryAreaId=2
+     *   &frequency=DAILY&tripDirection=ONE_WAY&driverGender=FEMALE
      */
     @GetMapping("/browse")
     public GenericResponse browse(
             @RequestParam CarpoolListingType type,
             @RequestParam(required = false) Long originTerritoryAreaId,
-            @RequestParam(required = false) Long destinationTerritoryAreaId) {
-        return listingService.browseListings(type, originTerritoryAreaId, destinationTerritoryAreaId);
+            @RequestParam(required = false) Long destinationTerritoryAreaId,
+            @RequestParam(required = false) CarpoolFrequency frequency,
+            @RequestParam(required = false) CarpoolTripDirection tripDirection,
+            @RequestParam(required = false) DriverGender driverGender) {
+        return listingService.browseListings(type, originTerritoryAreaId, destinationTerritoryAreaId,
+                frequency, tripDirection, driverGender);
     }
 }

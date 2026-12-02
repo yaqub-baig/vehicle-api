@@ -1,6 +1,10 @@
 package com.autoadda.apis.vehicle.request;
 
+import com.autoadda.apis.vehicle.enums.CarpoolFrequency;
 import com.autoadda.apis.vehicle.enums.CarpoolListingType;
+import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
+import com.autoadda.apis.vehicle.enums.DriverGender;
+import com.autoadda.apis.vehicle.enums.DriverGenderPreference;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
@@ -39,4 +43,16 @@ public class CarpoolListingRequest {
 
     // Optional, OFFER-only freeform description. Not linked to an existing VehicleDetails record.
     private String carDescription;
+
+    // Optional — defaults to ONE_TIME in the service layer.
+    private CarpoolFrequency frequency;
+
+    // Optional — defaults to ONE_WAY in the service layer.
+    private CarpoolTripDirection tripDirection;
+
+    // Optional, OFFER only — driver self-declares gender for seeker comfort.
+    private DriverGender driverGender;
+
+    // Optional, SEEKER only — preferred driver gender.
+    private DriverGenderPreference driverGenderPreference;
 }

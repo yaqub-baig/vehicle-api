@@ -8,7 +8,9 @@ import com.autoadda.apis.vehicle.dao.TerritoryAreaRepository;
 import com.autoadda.apis.vehicle.entity.Address;
 import com.autoadda.apis.vehicle.entity.CarpoolListing;
 import com.autoadda.apis.vehicle.entity.Street;
+import com.autoadda.apis.vehicle.enums.CarpoolFrequency;
 import com.autoadda.apis.vehicle.enums.CarpoolListingStatus;
+import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
 import com.autoadda.apis.vehicle.exception.ResourceNotFoundException;
 import com.autoadda.apis.vehicle.request.AddressRequest;
 import com.autoadda.apis.vehicle.request.CarpoolListingRequest;
@@ -46,6 +48,10 @@ public class CarpoolListingMapper {
                 .budget(request.getBudget())
                 .availableSeats(request.getAvailableSeats())
                 .carDescription(request.getCarDescription())
+                .frequency(request.getFrequency() != null ? request.getFrequency() : CarpoolFrequency.ONE_TIME)
+                .tripDirection(request.getTripDirection() != null ? request.getTripDirection() : CarpoolTripDirection.ONE_WAY)
+                .driverGender(request.getDriverGender())
+                .driverGenderPreference(request.getDriverGenderPreference())
                 .status(CarpoolListingStatus.ACTIVE)
                 .isDeleted(false)
                 .build();
@@ -59,6 +65,10 @@ public class CarpoolListingMapper {
         entity.setBudget(request.getBudget());
         entity.setAvailableSeats(request.getAvailableSeats());
         entity.setCarDescription(request.getCarDescription());
+        if (request.getFrequency() != null) entity.setFrequency(request.getFrequency());
+        if (request.getTripDirection() != null) entity.setTripDirection(request.getTripDirection());
+        entity.setDriverGender(request.getDriverGender());
+        entity.setDriverGenderPreference(request.getDriverGenderPreference());
     }
 
     private Address toAddress(AddressRequest request) {
@@ -108,6 +118,10 @@ public class CarpoolListingMapper {
                 .availableSeats(entity.getAvailableSeats())
                 .carDescription(entity.getCarDescription())
                 .status(entity.getStatus())
+                .frequency(entity.getFrequency())
+                .tripDirection(entity.getTripDirection())
+                .driverGender(entity.getDriverGender())
+                .driverGenderPreference(entity.getDriverGenderPreference())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt());
 

@@ -54,6 +54,9 @@ public class CarpoolConnection {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    @Column(name = "seats_requested", nullable = false)
+    private Integer seatsRequested;
+
     @Column(name = "is_deleted")
     private Boolean isDeleted;
 
@@ -66,6 +69,9 @@ public class CarpoolConnection {
         }
         if (status == null) {
             status = CarpoolConnectionStatus.PENDING;
+        }
+        if (seatsRequested == null) {
+            seatsRequested = 1;
         }
     }
 

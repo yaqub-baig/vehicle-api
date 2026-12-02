@@ -1,5 +1,8 @@
 package com.autoadda.apis.vehicle.request;
 
+import com.autoadda.apis.vehicle.enums.CarpoolFrequency;
+import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
+import com.autoadda.apis.vehicle.enums.DriverGender;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
@@ -36,4 +39,8 @@ public class ImplicitCarpoolListingRequest {
 
     // Optional, OFFER-only freeform description.
     private String carDescription;
+
+    private CarpoolFrequency frequency;
+    private CarpoolTripDirection tripDirection;
+    private DriverGender driverGender;
 }
