@@ -4,6 +4,7 @@ import com.autoadda.apis.vehicle.enums.CarpoolFrequency;
 import com.autoadda.apis.vehicle.enums.CarpoolListingType;
 import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
 import com.autoadda.apis.vehicle.enums.DriverGender;
+import com.autoadda.apis.vehicle.enums.LanguageSpoken;
 import com.autoadda.apis.vehicle.request.CarpoolListingRequest;
 import com.autoadda.apis.vehicle.response.GenericResponse;
 
@@ -25,5 +26,6 @@ public interface CarpoolListingService {
 
     GenericResponse browseListings(CarpoolListingType type, Long originTerritoryAreaId,
                                     Long destinationTerritoryAreaId, CarpoolFrequency frequency,
-                                    CarpoolTripDirection tripDirection, DriverGender driverGender);
+                                    CarpoolTripDirection tripDirection, DriverGender driverGender,
+                                    Long nationalityCountryId, LanguageSpoken language);
 }

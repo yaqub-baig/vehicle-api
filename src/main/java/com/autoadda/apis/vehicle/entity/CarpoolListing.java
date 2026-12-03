@@ -6,6 +6,7 @@ import com.autoadda.apis.vehicle.enums.CarpoolListingType;
 import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
 import com.autoadda.apis.vehicle.enums.DriverGender;
 import com.autoadda.apis.vehicle.enums.DriverGenderPreference;
+import com.autoadda.apis.vehicle.enums.LanguageSpoken;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -15,6 +16,8 @@ import lombok.Setter;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "carpool_listing")
@@ -84,6 +87,16 @@ public class CarpoolListing {
     @Enumerated(EnumType.STRING)
     @Column(name = "driver_gender_preference")
     private DriverGenderPreference driverGenderPreference;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "nationality_country_id")
+    private Country nationality;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "carpool_listing_language", joinColumns = @JoinColumn(name = "listing_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "language", nullable = false, length = 30)
+    private Set<LanguageSpoken> languagesSpoken = new HashSet<>();
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

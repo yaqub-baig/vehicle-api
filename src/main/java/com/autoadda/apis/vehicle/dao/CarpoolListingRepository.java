@@ -6,6 +6,7 @@ import com.autoadda.apis.vehicle.enums.CarpoolListingStatus;
 import com.autoadda.apis.vehicle.enums.CarpoolListingType;
 import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
 import com.autoadda.apis.vehicle.enums.DriverGender;
+import com.autoadda.apis.vehicle.enums.LanguageSpoken;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -36,6 +37,8 @@ public interface CarpoolListingRepository extends JpaRepository<CarpoolListing, 
            "AND (:frequency IS NULL OR l.frequency = :frequency) " +
            "AND (:tripDirection IS NULL OR l.tripDirection = :tripDirection) " +
            "AND (:driverGender IS NULL OR l.driverGender = :driverGender) " +
+           "AND (:nationalityCountryId IS NULL OR l.nationality.id = :nationalityCountryId) " +
+           "AND (:language IS NULL OR :language MEMBER OF l.languagesSpoken) " +
            "ORDER BY l.travelDateTime ASC")
     List<CarpoolListing> browseListings(@Param("type") CarpoolListingType type,
                                          @Param("originTerritoryAreaId") Long originTerritoryAreaId,
@@ -43,6 +46,8 @@ public interface CarpoolListingRepository extends JpaRepository<CarpoolListing, 
                                          @Param("frequency") CarpoolFrequency frequency,
                                          @Param("tripDirection") CarpoolTripDirection tripDirection,
                                          @Param("driverGender") DriverGender driverGender,
+                                         @Param("nationalityCountryId") Long nationalityCountryId,
+                                         @Param("language") LanguageSpoken language,
                                          @Param("status") CarpoolListingStatus status);
 
     @Query("SELECT l FROM CarpoolListing l WHERE l.type = 'OFFER' AND l.status = 'ACTIVE' AND l.isDeleted = false " +

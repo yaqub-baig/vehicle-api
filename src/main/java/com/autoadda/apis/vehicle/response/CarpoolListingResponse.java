@@ -6,6 +6,7 @@ import com.autoadda.apis.vehicle.enums.CarpoolListingType;
 import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
 import com.autoadda.apis.vehicle.enums.DriverGender;
 import com.autoadda.apis.vehicle.enums.DriverGenderPreference;
+import com.autoadda.apis.vehicle.enums.LanguageSpoken;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,6 +14,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Set;
 
 @Data
 @Builder
@@ -35,6 +37,8 @@ public class CarpoolListingResponse {
     private CarpoolTripDirection tripDirection;
     private DriverGender driverGender;
     private DriverGenderPreference driverGenderPreference;
+    private CountryResponse nationality;
+    private Set<LanguageSpoken> languagesSpoken;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

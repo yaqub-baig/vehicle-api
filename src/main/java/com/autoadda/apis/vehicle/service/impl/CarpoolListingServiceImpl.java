@@ -7,6 +7,7 @@ import com.autoadda.apis.vehicle.enums.CarpoolListingStatus;
 import com.autoadda.apis.vehicle.enums.CarpoolListingType;
 import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
 import com.autoadda.apis.vehicle.enums.DriverGender;
+import com.autoadda.apis.vehicle.enums.LanguageSpoken;
 import com.autoadda.apis.vehicle.mapper.CarpoolListingMapper;
 import com.autoadda.apis.vehicle.request.CarpoolListingRequest;
 import com.autoadda.apis.vehicle.response.GenericResponse;
@@ -241,10 +242,12 @@ public class CarpoolListingServiceImpl implements CarpoolListingService {
     @Override
     public GenericResponse browseListings(CarpoolListingType type, Long originTerritoryAreaId,
                                            Long destinationTerritoryAreaId, CarpoolFrequency frequency,
-                                           CarpoolTripDirection tripDirection, DriverGender driverGender) {
+                                           CarpoolTripDirection tripDirection, DriverGender driverGender,
+                                           Long nationalityCountryId, LanguageSpoken language) {
         List<CarpoolListing> listings = listingRepository
                 .browseListings(type, originTerritoryAreaId, destinationTerritoryAreaId,
-                        frequency, tripDirection, driverGender, CarpoolListingStatus.ACTIVE);
+                        frequency, tripDirection, driverGender, nationalityCountryId, language,
+                        CarpoolListingStatus.ACTIVE);
 
         return GenericResponse.builder()
                 .status(SUCCESS)

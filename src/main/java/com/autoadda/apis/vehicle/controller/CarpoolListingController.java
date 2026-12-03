@@ -4,6 +4,7 @@ import com.autoadda.apis.vehicle.enums.CarpoolFrequency;
 import com.autoadda.apis.vehicle.enums.CarpoolListingType;
 import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
 import com.autoadda.apis.vehicle.enums.DriverGender;
+import com.autoadda.apis.vehicle.enums.LanguageSpoken;
 import com.autoadda.apis.vehicle.request.CarpoolListingRequest;
 import com.autoadda.apis.vehicle.response.GenericResponse;
 import com.autoadda.apis.vehicle.service.CarpoolListingService;
@@ -96,9 +97,9 @@ public class CarpoolListingController {
     }
 
     /**
-     * Browse active listings by type, optionally filtered by route, frequency, direction and driver gender.
+     * Browse active listings by type, optionally filtered by route, frequency, direction, gender, nationality and language.
      * GET /carpool-listings/browse?type=OFFER&originTerritoryAreaId=1&destinationTerritoryAreaId=2
-     *   &frequency=DAILY&tripDirection=ONE_WAY&driverGender=FEMALE
+     *   &frequency=DAILY&tripDirection=ONE_WAY&driverGender=FEMALE&nationalityCountryId=5&language=ARABIC
      */
     @GetMapping("/browse")
     public GenericResponse browse(
@@ -107,8 +108,10 @@ public class CarpoolListingController {
             @RequestParam(required = false) Long destinationTerritoryAreaId,
             @RequestParam(required = false) CarpoolFrequency frequency,
             @RequestParam(required = false) CarpoolTripDirection tripDirection,
-            @RequestParam(required = false) DriverGender driverGender) {
+            @RequestParam(required = false) DriverGender driverGender,
+            @RequestParam(required = false) Long nationalityCountryId,
+            @RequestParam(required = false) LanguageSpoken language) {
         return listingService.browseListings(type, originTerritoryAreaId, destinationTerritoryAreaId,
-                frequency, tripDirection, driverGender);
+                frequency, tripDirection, driverGender, nationalityCountryId, language);
     }
 }

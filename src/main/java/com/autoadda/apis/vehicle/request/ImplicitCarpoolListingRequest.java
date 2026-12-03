@@ -3,6 +3,7 @@ package com.autoadda.apis.vehicle.request;
 import com.autoadda.apis.vehicle.enums.CarpoolFrequency;
 import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
 import com.autoadda.apis.vehicle.enums.DriverGender;
+import com.autoadda.apis.vehicle.enums.LanguageSpoken;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
@@ -11,6 +12,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.util.Set;
 
 /**
  * Inline trip details for a carpool connection request sent without the requester having
@@ -43,4 +45,6 @@ public class ImplicitCarpoolListingRequest {
     private CarpoolFrequency frequency;
     private CarpoolTripDirection tripDirection;
     private DriverGender driverGender;
+    private Long nationalityCountryId;
+    private Set<LanguageSpoken> languagesSpoken;
 }

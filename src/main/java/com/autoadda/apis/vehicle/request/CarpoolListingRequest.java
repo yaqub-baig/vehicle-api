@@ -5,6 +5,7 @@ import com.autoadda.apis.vehicle.enums.CarpoolListingType;
 import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
 import com.autoadda.apis.vehicle.enums.DriverGender;
 import com.autoadda.apis.vehicle.enums.DriverGenderPreference;
+import com.autoadda.apis.vehicle.enums.LanguageSpoken;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
@@ -14,6 +15,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Set;
 
 @Data
 @NoArgsConstructor
@@ -55,4 +57,10 @@ public class CarpoolListingRequest {
 
     // Optional, SEEKER only — preferred driver gender.
     private DriverGenderPreference driverGenderPreference;
+
+    // Optional — poster's nationality (country id from /countries).
+    private Long nationalityCountryId;
+
+    // Optional — languages the poster speaks (empty = unspecified).
+    private Set<LanguageSpoken> languagesSpoken;
 }
