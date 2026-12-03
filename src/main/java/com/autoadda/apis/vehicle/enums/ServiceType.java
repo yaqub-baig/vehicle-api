@@ -1,0 +1,17 @@
+package com.autoadda.apis.vehicle.enums;
+
+public enum ServiceType {
+    OIL_CHANGE,
+    TYRE_ROTATION,
+    BRAKE_SERVICE,
+    ENGINE_SERVICE,
+    GENERAL_INSPECTION,
+    AC_SERVICE,
+    BATTERY_REPLACEMENT,
+    FILTER_REPLACEMENT,
+    TRANSMISSION_SERVICE,
+    FLUID_TOP_UP,
+    BODY_REPAIR,
+    ELECTRICAL,
+    OTHER
+}
