@@ -37,9 +37,10 @@ public interface CarpoolListingRepository extends JpaRepository<CarpoolListing, 
            "AND (:frequency IS NULL OR l.frequency = :frequency) " +
            "AND (:tripDirection IS NULL OR l.tripDirection = :tripDirection) " +
            "AND (:driverGender IS NULL OR l.driverGender = :driverGender) " +
-           "AND (:nationalityCountryId IS NULL OR l.nationality.id = :nationalityCountryId) " +
-           "AND (:language IS NULL OR :language MEMBER OF l.languagesSpoken) " +
-           "ORDER BY l.travelDateTime ASC")
+           "ORDER BY " +
+           "CASE WHEN :language IS NULL THEN 0 WHEN :language MEMBER OF l.languagesSpoken THEN 0 ELSE 1 END ASC, " +
+           "CASE WHEN :nationalityCountryId IS NULL THEN 0 WHEN l.nationality.id = :nationalityCountryId THEN 0 ELSE 1 END ASC, " +
+           "l.travelDateTime ASC")
     List<CarpoolListing> browseListings(@Param("type") CarpoolListingType type,
                                          @Param("originTerritoryAreaId") Long originTerritoryAreaId,
                                          @Param("destinationTerritoryAreaId") Long destinationTerritoryAreaId,
