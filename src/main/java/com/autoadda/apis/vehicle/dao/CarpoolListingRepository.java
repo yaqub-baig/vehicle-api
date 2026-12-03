@@ -32,12 +32,12 @@ public interface CarpoolListingRepository extends JpaRepository<CarpoolListing, 
 
     @Query("SELECT l FROM CarpoolListing l WHERE l.type = :type AND l.status = :status AND l.isDeleted = false " +
            "AND l.discoverable = true " +
-           "AND (:originTerritoryAreaId IS NULL OR l.originAddress.territoryArea.id = :originTerritoryAreaId) " +
-           "AND (:destinationTerritoryAreaId IS NULL OR l.destinationAddress.territoryArea.id = :destinationTerritoryAreaId) " +
-           "AND (:frequency IS NULL OR l.frequency = :frequency) " +
-           "AND (:tripDirection IS NULL OR l.tripDirection = :tripDirection) " +
-           "AND (:driverGender IS NULL OR l.driverGender = :driverGender) " +
            "ORDER BY " +
+           "CASE WHEN :originTerritoryAreaId IS NULL THEN 0 WHEN l.originAddress.territoryArea.id = :originTerritoryAreaId THEN 0 ELSE 1 END ASC, " +
+           "CASE WHEN :destinationTerritoryAreaId IS NULL THEN 0 WHEN l.destinationAddress.territoryArea.id = :destinationTerritoryAreaId THEN 0 ELSE 1 END ASC, " +
+           "CASE WHEN :frequency IS NULL THEN 0 WHEN l.frequency = :frequency THEN 0 ELSE 1 END ASC, " +
+           "CASE WHEN :tripDirection IS NULL THEN 0 WHEN l.tripDirection = :tripDirection THEN 0 ELSE 1 END ASC, " +
+           "CASE WHEN :driverGender IS NULL THEN 0 WHEN l.driverGender = :driverGender THEN 0 ELSE 1 END ASC, " +
            "CASE WHEN :language IS NULL THEN 0 WHEN :language MEMBER OF l.languagesSpoken THEN 0 ELSE 1 END ASC, " +
            "CASE WHEN :nationalityCountryId IS NULL THEN 0 WHEN l.nationality.id = :nationalityCountryId THEN 0 ELSE 1 END ASC, " +
            "l.travelDateTime ASC")
