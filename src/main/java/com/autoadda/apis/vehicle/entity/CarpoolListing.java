@@ -96,6 +96,7 @@ public class CarpoolListing {
     @CollectionTable(name = "carpool_listing_language", joinColumns = @JoinColumn(name = "listing_id"))
     @Enumerated(EnumType.STRING)
     @Column(name = "language", nullable = false, length = 30)
+    @Builder.Default
     private Set<LanguageSpoken> languagesSpoken = new HashSet<>();
 
     @Enumerated(EnumType.STRING)
