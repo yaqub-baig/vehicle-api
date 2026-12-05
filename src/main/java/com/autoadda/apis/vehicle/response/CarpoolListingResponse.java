@@ -29,6 +29,8 @@ public class CarpoolListingResponse {
     private AddressResponse originAddress;
     private AddressResponse destinationAddress;
     private LocalDateTime travelDateTime;
+    // Only populated for ROUND_TRIP listings.
+    private LocalDateTime returnDateTime;
     private BigDecimal budget;
     private Integer availableSeats;
     private String carDescription;

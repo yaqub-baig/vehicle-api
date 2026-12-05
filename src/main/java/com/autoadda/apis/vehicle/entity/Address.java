@@ -37,4 +37,8 @@ public class Address {
 
     @Column(length = 500)
     private String googleMapsUrl;
+
+    // Optional: human-readable landmark near the pickup/drop point (e.g. "Near Dubai Mall Gate 1").
+    @Column(length = 500)
+    private String landmark;
 }

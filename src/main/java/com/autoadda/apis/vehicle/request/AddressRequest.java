@@ -23,4 +23,7 @@ public class AddressRequest {
     private Long streetId;
 
     private String googleMapsUrl;
+
+    // Optional: free-text landmark near the pickup/drop point.
+    private String landmark;
 }

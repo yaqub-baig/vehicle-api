@@ -36,6 +36,9 @@ public class CarpoolListingRequest {
     @NotNull(message = "Travel date/time is required")
     private LocalDateTime travelDateTime;
 
+    // Optional — only relevant when tripDirection == ROUND_TRIP.
+    private LocalDateTime returnDateTime;
+
     @NotNull(message = "Budget is required")
     @DecimalMin(value = "0.0", inclusive = false, message = "Budget must be greater than zero")
     private BigDecimal budget;

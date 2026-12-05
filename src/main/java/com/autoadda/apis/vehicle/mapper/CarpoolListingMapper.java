@@ -49,6 +49,7 @@ public class CarpoolListingMapper {
                 .originAddress(toAddress(request.getOriginAddress()))
                 .destinationAddress(toAddress(request.getDestinationAddress()))
                 .travelDateTime(request.getTravelDateTime())
+                .returnDateTime(request.getReturnDateTime())
                 .budget(request.getBudget())
                 .availableSeats(request.getAvailableSeats())
                 .carDescription(request.getCarDescription())
@@ -68,6 +69,7 @@ public class CarpoolListingMapper {
         entity.setOriginAddress(toAddress(request.getOriginAddress()));
         entity.setDestinationAddress(toAddress(request.getDestinationAddress()));
         entity.setTravelDateTime(request.getTravelDateTime());
+        entity.setReturnDateTime(request.getReturnDateTime());
         entity.setBudget(request.getBudget());
         entity.setAvailableSeats(request.getAvailableSeats());
         entity.setCarDescription(request.getCarDescription());
@@ -96,6 +98,7 @@ public class CarpoolListingMapper {
                         .orElseThrow(() -> new ResourceNotFoundException("Territory area not found")))
                 .street(street)
                 .googleMapsUrl(request.getGoogleMapsUrl())
+                .landmark(request.getLandmark())
                 .build();
     }
 
@@ -109,6 +112,7 @@ public class CarpoolListingMapper {
                 .territoryArea(territoryAreaMapper.toResponse(address.getTerritoryArea()))
                 .street(streetMapper.toResponse(address.getStreet()))
                 .googleMapsUrl(address.getGoogleMapsUrl())
+                .landmark(address.getLandmark())
                 .build();
     }
 
@@ -124,6 +128,7 @@ public class CarpoolListingMapper {
                 .originAddress(toAddressResponse(entity.getOriginAddress()))
                 .destinationAddress(toAddressResponse(entity.getDestinationAddress()))
                 .travelDateTime(entity.getTravelDateTime())
+                .returnDateTime(entity.getReturnDateTime())
                 .budget(entity.getBudget())
                 .availableSeats(entity.getAvailableSeats())
                 .carDescription(entity.getCarDescription())

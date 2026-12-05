@@ -46,7 +46,10 @@ public class CarpoolListing {
         @AssociationOverride(name = "territoryArea", joinColumns = @JoinColumn(name = "origin_territory_area_id")),
         @AssociationOverride(name = "street", joinColumns = @JoinColumn(name = "origin_street_id"))
     })
-    @AttributeOverride(name = "googleMapsUrl", column = @Column(name = "origin_google_maps_url", length = 500))
+    @AttributeOverrides({
+        @AttributeOverride(name = "googleMapsUrl", column = @Column(name = "origin_google_maps_url", length = 500)),
+        @AttributeOverride(name = "landmark", column = @Column(name = "origin_landmark", length = 500))
+    })
     private Address originAddress;
 
     @Embedded
@@ -56,11 +59,18 @@ public class CarpoolListing {
         @AssociationOverride(name = "territoryArea", joinColumns = @JoinColumn(name = "destination_territory_area_id")),
         @AssociationOverride(name = "street", joinColumns = @JoinColumn(name = "destination_street_id"))
     })
-    @AttributeOverride(name = "googleMapsUrl", column = @Column(name = "destination_google_maps_url", length = 500))
+    @AttributeOverrides({
+        @AttributeOverride(name = "googleMapsUrl", column = @Column(name = "destination_google_maps_url", length = 500)),
+        @AttributeOverride(name = "landmark", column = @Column(name = "destination_landmark", length = 500))
+    })
     private Address destinationAddress;
 
     @Column(name = "travel_date_time", nullable = false)
     private LocalDateTime travelDateTime;
+
+    // Optional — only set when tripDirection == ROUND_TRIP.
+    @Column(name = "return_date_time")
+    private LocalDateTime returnDateTime;
 
     // OFFER -> asking price per seat. SEEKER -> max amount willing to pay per seat.
     @Column(nullable = false, precision = 10, scale = 2)

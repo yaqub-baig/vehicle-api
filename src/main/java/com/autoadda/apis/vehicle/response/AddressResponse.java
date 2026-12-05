@@ -16,4 +16,5 @@ public class AddressResponse {
     private TerritoryAreaResponse territoryArea;
     private StreetResponse street;
     private String googleMapsUrl;
+    private String landmark;
 }
