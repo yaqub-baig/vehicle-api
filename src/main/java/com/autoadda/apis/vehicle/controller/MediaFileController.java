@@ -1,6 +1,5 @@
 package com.autoadda.apis.vehicle.controller;
 
-
 import com.autoadda.apis.vehicle.entity.MediaFile;
 import com.autoadda.apis.vehicle.response.GenericResponse;
 import com.autoadda.apis.vehicle.service.MediaFileService;
@@ -11,11 +10,13 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.List;
+
 @CrossOrigin("*")
 @RestController
 @RequestMapping("/mediafiles")
 @RequiredArgsConstructor
 public class MediaFileController {
+
     private final MediaFileService mediaFileService;
     private static final long MAX_VIDEO_SIZE = 30L * 1024 * 1024;
     private static final long MAX_OTHER_SIZE = 10L * 1024 * 1024;
@@ -30,7 +31,17 @@ public class MediaFileController {
                         "File size must be less than " + (isVideo ? "30MB" : "10MB") + ": " + file.getOriginalFilename());
             }
         }
-        return mediaFileService.upload ( files );
+        return mediaFileService.upload(files);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<GenericResponse> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(mediaFileService.getMediaFileById(id));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<GenericResponse> deleteImage(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(mediaFileService.delete(id));
     }
 
     private boolean isVideoFile(MultipartFile file) {
@@ -46,10 +57,4 @@ public class MediaFileController {
         }
         return false;
     }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<GenericResponse> deleteImage(@PathVariable("id") Long id) {
-        return ResponseEntity.ok ( mediaFileService.delete ( id ) );
-    }
-
 }

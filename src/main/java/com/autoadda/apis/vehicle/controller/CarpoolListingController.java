@@ -12,6 +12,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Arrays;
+import java.util.List;
+
 @CrossOrigin("*")
 @RestController
 @RequestMapping("/carpool-listings")
@@ -20,10 +23,6 @@ public class CarpoolListingController {
 
     private final CarpoolListingService listingService;
 
-    /**
-     * Create a new carpool listing (offer or seeker)
-     * POST /carpool-listings
-     */
     @PostMapping
     public GenericResponse createListing(
             @Valid @RequestBody CarpoolListingRequest request,
@@ -31,10 +30,6 @@ public class CarpoolListingController {
         return listingService.createListing(request, Integer.parseInt(userId));
     }
 
-    /**
-     * Update an active listing
-     * PUT /carpool-listings/{id}
-     */
     @PutMapping("/{id}")
     public GenericResponse updateListing(
             @PathVariable Long id,
@@ -43,10 +38,6 @@ public class CarpoolListingController {
         return listingService.updateListing(id, request, Integer.parseInt(userId));
     }
 
-    /**
-     * Cancel a listing
-     * PUT /carpool-listings/{id}/cancel
-     */
     @PutMapping("/{id}/cancel")
     public GenericResponse cancelListing(
             @PathVariable Long id,
@@ -54,10 +45,6 @@ public class CarpoolListingController {
         return listingService.cancelListing(id, Integer.parseInt(userId));
     }
 
-    /**
-     * Mark a listing as completed
-     * PUT /carpool-listings/{id}/complete
-     */
     @PutMapping("/{id}/complete")
     public GenericResponse completeListing(
             @PathVariable Long id,
@@ -65,19 +52,11 @@ public class CarpoolListingController {
         return listingService.completeListing(id, Integer.parseInt(userId));
     }
 
-    /**
-     * Get a listing by ID
-     * GET /carpool-listings/{id}
-     */
     @GetMapping("/{id}")
     public GenericResponse getListingById(@PathVariable Long id) {
         return listingService.getListingById(id);
     }
 
-    /**
-     * Get my listings, optionally filtered by type
-     * GET /carpool-listings/my-listings?type=OFFER
-     */
     @GetMapping("/my-listings")
     public GenericResponse getMyListings(
             @RequestHeader("X-Auto-Adda-Id") String userId,
@@ -85,10 +64,6 @@ public class CarpoolListingController {
         return listingService.getMyListings(Integer.parseInt(userId), type);
     }
 
-    /**
-     * Get compatible opposite-type listings for one of my own listings
-     * GET /carpool-listings/{id}/matches
-     */
     @GetMapping("/{id}/matches")
     public GenericResponse getMatches(
             @PathVariable Long id,
@@ -96,11 +71,6 @@ public class CarpoolListingController {
         return listingService.getMatchesForListing(id, Integer.parseInt(userId));
     }
 
-    /**
-     * Browse active listings by type, optionally filtered by route, frequency, direction, gender, nationality and language.
-     * GET /carpool-listings/browse?type=OFFER&originTerritoryAreaId=1&destinationTerritoryAreaId=2
-     *   &frequency=DAILY&tripDirection=ONE_WAY&driverGender=FEMALE&nationalityCountryId=5&language=ARABIC
-     */
     @GetMapping("/browse")
     public GenericResponse browse(
             @RequestParam CarpoolListingType type,
@@ -113,5 +83,22 @@ public class CarpoolListingController {
             @RequestParam(required = false) LanguageSpoken language) {
         return listingService.browseListings(type, originTerritoryAreaId, destinationTerritoryAreaId,
                 frequency, tripDirection, driverGender, nationalityCountryId, language);
+    }
+
+    /**
+     * GET /carpool-listings/languages
+     * Returns all supported language values for the languagesSpoken filter and form.
+     */
+    @GetMapping("/languages")
+    public GenericResponse getLanguages() {
+        List<String> languages = Arrays.stream(LanguageSpoken.values())
+                .map(Enum::name)
+                .toList();
+        return GenericResponse.builder()
+                .status("success")
+                .code("200")
+                .message("Languages retrieved successfully")
+                .body(languages)
+                .build();
     }
 }
