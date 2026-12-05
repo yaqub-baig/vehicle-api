@@ -34,11 +34,6 @@ public class MediaFileController {
         return mediaFileService.upload(files);
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<GenericResponse> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(mediaFileService.getMediaFileById(id));
-    }
-
     @DeleteMapping("/{id}")
     public ResponseEntity<GenericResponse> deleteImage(@PathVariable("id") Long id) {
         return ResponseEntity.ok(mediaFileService.delete(id));
