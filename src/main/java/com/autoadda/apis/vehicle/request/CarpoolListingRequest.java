@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
 
 @Data
@@ -48,6 +49,12 @@ public class CarpoolListingRequest {
 
     // Optional, OFFER-only freeform description. Not linked to an existing VehicleDetails record.
     private String carDescription;
+
+    // Optional — links to an existing registered vehicle (OFFER listings).
+    private Integer vehicleDetailsId;
+
+    // Optional — IDs of MediaFile records to attach as listing photos.
+    private List<Long> imageIds;
 
     // Optional — defaults to ONE_TIME in the service layer.
     private CarpoolFrequency frequency;

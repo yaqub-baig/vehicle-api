@@ -14,6 +14,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
 
 @Data
@@ -34,6 +35,9 @@ public class CarpoolListingResponse {
     private BigDecimal budget;
     private Integer availableSeats;
     private String carDescription;
+    // Populated when the poster linked an existing registered vehicle.
+    private CarpoolVehicleResponse vehicleDetails;
+    private List<MediaFileResponse> images;
     private CarpoolListingStatus status;
     private CarpoolFrequency frequency;
     private CarpoolTripDirection tripDirection;

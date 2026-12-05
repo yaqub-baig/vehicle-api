@@ -16,7 +16,9 @@ import lombok.Setter;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @Entity
@@ -81,6 +83,21 @@ public class CarpoolListing {
 
     @Column(name = "car_description", length = 500)
     private String carDescription;
+
+    // Optional — links to an existing registered vehicle in the system (OFFER listings).
+    @ManyToOne(optional = true, fetch = FetchType.LAZY)
+    @JoinColumn(name = "vehicle_details_id")
+    private VehicleDetails vehicleDetails;
+
+    // Optional photos attached to this listing.
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "carpool_listing_image",
+        joinColumns = @JoinColumn(name = "listing_id"),
+        inverseJoinColumns = @JoinColumn(name = "media_file_id")
+    )
+    @Builder.Default
+    private List<MediaFile> images = new ArrayList<>();
 
     @Enumerated(EnumType.STRING)
     @Column(name = "frequency", nullable = false)

@@ -2,27 +2,32 @@ package com.autoadda.apis.vehicle.mapper;
 
 import com.autoadda.apis.vehicle.clients.AuthClient;
 import com.autoadda.apis.vehicle.dao.CountryRepository;
+import com.autoadda.apis.vehicle.dao.MediaFileRepository;
 import com.autoadda.apis.vehicle.dao.StateTerritoryRepository;
 import com.autoadda.apis.vehicle.dao.StreetRepository;
 import com.autoadda.apis.vehicle.dao.TerritoryAreaRepository;
+import com.autoadda.apis.vehicle.dao.VehicleDetailsRepository;
 import com.autoadda.apis.vehicle.entity.Address;
 import com.autoadda.apis.vehicle.entity.CarpoolListing;
+import com.autoadda.apis.vehicle.entity.MediaFile;
 import com.autoadda.apis.vehicle.entity.Street;
+import com.autoadda.apis.vehicle.entity.VehicleDetails;
 import com.autoadda.apis.vehicle.enums.CarpoolFrequency;
 import com.autoadda.apis.vehicle.enums.CarpoolListingStatus;
 import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
-import com.autoadda.apis.vehicle.enums.LanguageSpoken;
 import com.autoadda.apis.vehicle.entity.Country;
 import com.autoadda.apis.vehicle.exception.ResourceNotFoundException;
 import com.autoadda.apis.vehicle.request.AddressRequest;
 import com.autoadda.apis.vehicle.request.CarpoolListingRequest;
 import com.autoadda.apis.vehicle.response.AddressResponse;
 import com.autoadda.apis.vehicle.response.CarpoolListingResponse;
+import com.autoadda.apis.vehicle.response.CarpoolVehicleResponse;
 import com.autoadda.apis.vehicle.response.UserResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -37,10 +42,13 @@ public class CarpoolListingMapper {
     private final StateTerritoryRepository stateTerritoryRepository;
     private final TerritoryAreaRepository territoryAreaRepository;
     private final StreetRepository streetRepository;
+    private final MediaFileRepository mediaFileRepository;
+    private final VehicleDetailsRepository vehicleDetailsRepository;
     private final CountryMapper countryMapper;
     private final StateTerritoryMapper stateTerritoryMapper;
     private final TerritoryAreaMapper territoryAreaMapper;
     private final StreetMapper streetMapper;
+    private final MediaFileMapper mediaFileMapper;
 
     public CarpoolListing toEntity(CarpoolListingRequest request, Integer userId) {
         return CarpoolListing.builder()
@@ -53,6 +61,8 @@ public class CarpoolListingMapper {
                 .budget(request.getBudget())
                 .availableSeats(request.getAvailableSeats())
                 .carDescription(request.getCarDescription())
+                .vehicleDetails(resolveVehicleDetails(request.getVehicleDetailsId()))
+                .images(resolveImages(request.getImageIds()))
                 .frequency(request.getFrequency() != null ? request.getFrequency() : CarpoolFrequency.ONE_TIME)
                 .tripDirection(request.getTripDirection() != null ? request.getTripDirection() : CarpoolTripDirection.ONE_WAY)
                 .driverGender(request.getDriverGender())
@@ -73,6 +83,8 @@ public class CarpoolListingMapper {
         entity.setBudget(request.getBudget());
         entity.setAvailableSeats(request.getAvailableSeats());
         entity.setCarDescription(request.getCarDescription());
+        entity.setVehicleDetails(resolveVehicleDetails(request.getVehicleDetailsId()));
+        entity.setImages(resolveImages(request.getImageIds()));
         if (request.getFrequency() != null) entity.setFrequency(request.getFrequency());
         if (request.getTripDirection() != null) entity.setTripDirection(request.getTripDirection());
         entity.setDriverGender(request.getDriverGender());
@@ -132,6 +144,10 @@ public class CarpoolListingMapper {
                 .budget(entity.getBudget())
                 .availableSeats(entity.getAvailableSeats())
                 .carDescription(entity.getCarDescription())
+                .vehicleDetails(toVehicleResponse(entity.getVehicleDetails()))
+                .images(entity.getImages() != null
+                        ? entity.getImages().stream().map(mediaFileMapper::toResponse).toList()
+                        : List.of())
                 .status(entity.getStatus())
                 .frequency(entity.getFrequency())
                 .tripDirection(entity.getTripDirection())
@@ -159,6 +175,30 @@ public class CarpoolListingMapper {
             return List.of();
         }
         return entities.stream().map(this::toResponse).toList();
+    }
+
+    private CarpoolVehicleResponse toVehicleResponse(VehicleDetails vehicle) {
+        if (vehicle == null) return null;
+        return CarpoolVehicleResponse.builder()
+                .id(vehicle.getId())
+                .brand(vehicle.getBrand())
+                .model(vehicle.getModel())
+                .year(vehicle.getYear())
+                .vehicleColor(vehicle.getVehicleColor())
+                .nickName(vehicle.getNickName())
+                .mainImageId(vehicle.getMainImageId())
+                .build();
+    }
+
+    private VehicleDetails resolveVehicleDetails(Integer vehicleDetailsId) {
+        if (vehicleDetailsId == null) return null;
+        return vehicleDetailsRepository.findById(vehicleDetailsId)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found"));
+    }
+
+    private List<MediaFile> resolveImages(List<Long> imageIds) {
+        if (imageIds == null || imageIds.isEmpty()) return new ArrayList<>();
+        return mediaFileRepository.findAllById(imageIds);
     }
 
     private Country resolveNationality(Long countryId) {
