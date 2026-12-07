@@ -17,10 +17,13 @@ public enum ServiceType {
     ELECTRICAL,
     OTHER;
 
-    // Accepts "OIL_CHANGE", "oil_change", "Oil Change", "oil change" — all map to OIL_CHANGE.
     @JsonCreator
     public static ServiceType fromString(String value) {
-        if (value == null) return null;
-        return valueOf(value.trim().toUpperCase().replace(" ", "_").replace("-", "_"));
+        if (value == null) return OTHER;
+        try {
+            return valueOf(value.trim().toUpperCase().replace(" ", "_").replace("-", "_"));
+        } catch (IllegalArgumentException e) {
+            return OTHER;
+        }
     }
 }
