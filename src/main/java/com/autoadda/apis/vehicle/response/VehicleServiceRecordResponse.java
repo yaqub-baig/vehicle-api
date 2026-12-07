@@ -24,6 +24,8 @@ public class VehicleServiceRecordResponse {
     // For GARAGE_WORK_ORDER records — live status fetched from garage-api; null if garage-api is unavailable.
     private String garageStatus;
     private ServiceType serviceType;
+    // Set when serviceType == OTHER and the user supplied a custom label (e.g. "Wheel Alignment").
+    private String customServiceType;
     private LocalDate serviceDate;
     private Integer mileageAtService;
     private String serviceDescription;

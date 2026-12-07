@@ -36,6 +36,10 @@ public class VehicleServiceRecord {
     @Column(name = "service_type", length = 50)
     private ServiceType serviceType;
 
+    // Populated when serviceType == OTHER and the user supplied a custom label.
+    @Column(name = "custom_service_type", length = 255)
+    private String customServiceType;
+
     @Column(name = "service_date")
     private LocalDate serviceDate;
 

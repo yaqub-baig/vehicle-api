@@ -2,6 +2,7 @@ package com.autoadda.apis.vehicle.mapper;
 
 import com.autoadda.apis.vehicle.entity.VehicleServiceRecord;
 import com.autoadda.apis.vehicle.enums.ServiceRecordSource;
+import com.autoadda.apis.vehicle.enums.ServiceType;
 import com.autoadda.apis.vehicle.request.VehicleServiceRecordRequest;
 import com.autoadda.apis.vehicle.response.VehicleServiceRecordResponse;
 import org.springframework.stereotype.Component;
@@ -12,10 +13,12 @@ import java.util.List;
 public class VehicleServiceRecordMapper {
 
     public VehicleServiceRecord toEntity(VehicleServiceRecordRequest request, ServiceRecordSource source) {
+        ServiceType resolved = resolveServiceType(request.getServiceType());
         return VehicleServiceRecord.builder()
                 .vehicleId(request.getVehicleId())
                 .source(source)
-                .serviceType(request.getServiceType())
+                .serviceType(resolved)
+                .customServiceType(customLabel(resolved, request.getServiceType()))
                 .serviceDate(request.getServiceDate())
                 .mileageAtService(request.getMileageAtService())
                 .serviceDescription(request.getServiceDescription())
@@ -28,7 +31,9 @@ public class VehicleServiceRecordMapper {
     }
 
     public void applyUpdate(VehicleServiceRecord entity, VehicleServiceRecordRequest request) {
-        entity.setServiceType(request.getServiceType());
+        ServiceType resolved = resolveServiceType(request.getServiceType());
+        entity.setServiceType(resolved);
+        entity.setCustomServiceType(customLabel(resolved, request.getServiceType()));
         entity.setServiceDate(request.getServiceDate());
         entity.setMileageAtService(request.getMileageAtService());
         entity.setServiceDescription(request.getServiceDescription());
@@ -46,6 +51,7 @@ public class VehicleServiceRecordMapper {
                 .source(entity.getSource())
                 .externalWorkOrderId(entity.getExternalWorkOrderId())
                 .serviceType(entity.getServiceType())
+                .customServiceType(entity.getCustomServiceType())
                 .serviceDate(entity.getServiceDate())
                 .mileageAtService(entity.getMileageAtService())
                 .serviceDescription(entity.getServiceDescription())
@@ -61,5 +67,23 @@ public class VehicleServiceRecordMapper {
     public List<VehicleServiceRecordResponse> toResponseList(List<VehicleServiceRecord> entities) {
         if (entities == null) return List.of();
         return entities.stream().map(this::toResponse).toList();
+    }
+
+    // Normalises "Oil Change", "OIL_CHANGE", "oil-change" etc. to the enum.
+    // Returns OTHER for anything unrecognised.
+    private ServiceType resolveServiceType(String raw) {
+        if (raw == null) return null;
+        try {
+            return ServiceType.valueOf(raw.trim().toUpperCase().replace(" ", "_").replace("-", "_"));
+        } catch (IllegalArgumentException e) {
+            return ServiceType.OTHER;
+        }
+    }
+
+    // Returns the original raw string only when it mapped to OTHER and wasn't literally "other".
+    private String customLabel(ServiceType resolved, String raw) {
+        if (resolved != ServiceType.OTHER || raw == null) return null;
+        if (raw.trim().equalsIgnoreCase("OTHER")) return null;
+        return raw.trim();
     }
 }
