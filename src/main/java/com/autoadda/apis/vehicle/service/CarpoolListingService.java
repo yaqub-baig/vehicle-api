@@ -27,5 +27,5 @@ public interface CarpoolListingService {
     GenericResponse browseListings(CarpoolListingType type, Long originTerritoryAreaId,
                                     Long destinationTerritoryAreaId, CarpoolFrequency frequency,
                                     CarpoolTripDirection tripDirection, DriverGender driverGender,
-                                    Long nationalityCountryId, LanguageSpoken language);
+                                    String nationality, LanguageSpoken language);
 }

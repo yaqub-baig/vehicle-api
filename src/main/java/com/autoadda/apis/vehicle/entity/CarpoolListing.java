@@ -115,9 +115,9 @@ public class CarpoolListing {
     @Column(name = "driver_gender_preference")
     private DriverGenderPreference driverGenderPreference;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "nationality_country_id")
-    private Country nationality;
+    // ISO 3166-1 alpha-2, e.g. "AE" (same format as the identity-api profile)
+    @Column(name = "nationality", length = 2)
+    private String nationality;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "carpool_listing_language", joinColumns = @JoinColumn(name = "listing_id"))

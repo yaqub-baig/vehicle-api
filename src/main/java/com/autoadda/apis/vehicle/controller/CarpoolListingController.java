@@ -79,10 +79,10 @@ public class CarpoolListingController {
             @RequestParam(required = false) CarpoolFrequency frequency,
             @RequestParam(required = false) CarpoolTripDirection tripDirection,
             @RequestParam(required = false) DriverGender driverGender,
-            @RequestParam(required = false) Long nationalityCountryId,
+            @RequestParam(required = false) String nationality,
             @RequestParam(required = false) LanguageSpoken language) {
         return listingService.browseListings(type, originTerritoryAreaId, destinationTerritoryAreaId,
-                frequency, tripDirection, driverGender, nationalityCountryId, language);
+                frequency, tripDirection, driverGender, nationality, language);
     }
 
     /**

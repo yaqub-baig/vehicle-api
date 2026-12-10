@@ -17,6 +17,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.autoadda.apis.vehicle.util.CountryCodes;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -243,10 +245,10 @@ public class CarpoolListingServiceImpl implements CarpoolListingService {
     public GenericResponse browseListings(CarpoolListingType type, Long originTerritoryAreaId,
                                            Long destinationTerritoryAreaId, CarpoolFrequency frequency,
                                            CarpoolTripDirection tripDirection, DriverGender driverGender,
-                                           Long nationalityCountryId, LanguageSpoken language) {
+                                           String nationality, LanguageSpoken language) {
         List<CarpoolListing> listings = listingRepository
                 .browseListings(type, originTerritoryAreaId, destinationTerritoryAreaId,
-                        frequency, tripDirection, driverGender, nationalityCountryId, language,
+                        frequency, tripDirection, driverGender, CountryCodes.normalizeOptional(nationality), language,
                         CarpoolListingStatus.ACTIVE);
 
         return GenericResponse.builder()

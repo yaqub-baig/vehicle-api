@@ -68,8 +68,8 @@ public class CarpoolListingRequest {
     // Optional, SEEKER only — preferred driver gender.
     private DriverGenderPreference driverGenderPreference;
 
-    // Optional — poster's nationality (country id from /countries).
-    private Long nationalityCountryId;
+    // Optional — poster's nationality, ISO 3166-1 alpha-2 (e.g. "AE"), as stored on the identity profile.
+    private String nationality;
 
     // Optional — languages the poster speaks (empty = unspecified).
     private Set<LanguageSpoken> languagesSpoken;

@@ -43,7 +43,8 @@ public class CarpoolListingResponse {
     private CarpoolTripDirection tripDirection;
     private DriverGender driverGender;
     private DriverGenderPreference driverGenderPreference;
-    private CountryResponse nationality;
+    // ISO 3166-1 alpha-2, e.g. "AE"
+    private String nationality;
     private Set<LanguageSpoken> languagesSpoken;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
