@@ -20,6 +20,12 @@ import java.util.Optional;
 @Repository
 public interface CarpoolListingRepository extends JpaRepository<CarpoolListing, Long> {
 
+    List<CarpoolListing> findByVehicleDetails_IdAndUserIdAndStatusAndIsDeletedFalse(
+            Integer vehicleId, Integer userId, CarpoolListingStatus status);
+
+    List<CarpoolListing> findByVehicleDetails_IdAndStatusAndPausedReasonIsNotNullAndIsDeletedFalse(
+            Integer vehicleId, CarpoolListingStatus status);
+
     Optional<CarpoolListing> findByIdAndIsDeletedFalse(Long id);
 
     List<CarpoolListing> findByUserIdAndDiscoverableTrueAndIsDeletedFalseOrderByCreatedAtDesc(Integer userId);

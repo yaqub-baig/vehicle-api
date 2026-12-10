@@ -17,6 +17,7 @@ import com.autoadda.apis.vehicle.request.RentalRequestRejectionRequest;
 import com.autoadda.apis.vehicle.response.GenericResponse;
 import com.autoadda.apis.vehicle.response.RentalRequestResponse;
 import com.autoadda.apis.vehicle.service.RentalRequestService;
+import com.autoadda.apis.vehicle.service.VehicleAvailabilityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -44,6 +45,7 @@ public class RentalRequestServiceImpl implements RentalRequestService {
     private final RentalRequestMapper requestMapper;
     private final RentalCycleMapper cycleMapper;
     private final RentalNotificationService notificationService;
+    private final VehicleAvailabilityService availabilityService;
 
     @Override
     @Transactional
@@ -137,12 +139,19 @@ public class RentalRequestServiceImpl implements RentalRequestService {
                     .build();
         }
 
+        Optional<VehicleAvailabilityService.VehicleHold> hold =
+                availabilityService.findHoldByOtherThan(rentalRequest.getVehicleId(), ownerId);
+        if (hold.isPresent()) {
+            return GenericResponse.builder().status(ERROR).code("400").message(hold.get().message()).build();
+        }
+
         rentalRequest.setStatus(RentalRequestStatus.ACCEPTED);
         rentalRequest.setRespondedAt(LocalDateTime.now());
         RentalRequest savedRequest = requestRepository.save(rentalRequest);
 
         RentalCycle cycle = cycleMapper.toEntity(savedRequest, listing);
         cycleRepository.save(cycle);
+        availabilityService.pauseOwnerListings(cycle.getVehicleId());
 
         log.info("Rental request {} accepted by owner {}; created rental cycle {}",
                 requestId, ownerId, cycle.getId());

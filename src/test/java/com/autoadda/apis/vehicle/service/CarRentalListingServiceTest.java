@@ -35,6 +35,9 @@ import static org.mockito.Mockito.when;
 class CarRentalListingServiceTest {
 
     @Mock
+    private com.autoadda.apis.vehicle.service.VehicleAvailabilityService availabilityService;
+
+    @Mock
     private CarRentalListingRepository listingRepository;
 
     @Mock
@@ -53,7 +56,7 @@ class CarRentalListingServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CarRentalListingServiceImpl(listingRepository, vehicleDetailsRepository, mapper);
+        service = new CarRentalListingServiceImpl(listingRepository, vehicleDetailsRepository, mapper, availabilityService);
 
         vehicle = VehicleDetails.builder()
                 .id(VEHICLE_ID)
@@ -143,5 +146,18 @@ class CarRentalListingServiceTest {
         assertEquals("200", response.getCode());
         PagedResponse<?> body = (PagedResponse<?>) response.getBody();
         assertEquals(1, body.getTotalElements());
+    }
+
+    @Test
+    void createListing_vehicleLentOut_shouldReturn400WithBusyMessage() {
+        when(availabilityService.findHoldByOtherThan(VEHICLE_ID, OWNER_ID)).thenReturn(java.util.Optional.of(
+                new com.autoadda.apis.vehicle.service.VehicleAvailabilityService.VehicleHold(
+                        com.autoadda.apis.vehicle.service.VehicleAvailabilityService.HoldType.BORROWED, OTHER_USER_ID, OWNER_ID)));
+
+        GenericResponse response = service.createListing(buildRequest(), OWNER_ID);
+
+        assertEquals("400", response.getCode());
+        assertEquals(com.autoadda.apis.vehicle.service.VehicleAvailabilityService.LENT_OUT_MESSAGE, response.getMessage());
+        org.mockito.Mockito.verify(listingRepository, org.mockito.Mockito.never()).save(any());
     }
 }

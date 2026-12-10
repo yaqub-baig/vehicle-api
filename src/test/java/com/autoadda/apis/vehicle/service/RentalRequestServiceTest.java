@@ -37,6 +37,9 @@ import static org.mockito.Mockito.when;
 class RentalRequestServiceTest {
 
     @Mock
+    private com.autoadda.apis.vehicle.service.VehicleAvailabilityService availabilityService;
+
+    @Mock
     private RentalRequestRepository requestRepository;
 
     @Mock
@@ -66,7 +69,7 @@ class RentalRequestServiceTest {
     @BeforeEach
     void setUp() {
         service = new RentalRequestServiceImpl(requestRepository, listingRepository, cycleRepository,
-                requestMapper, cycleMapper, notificationService);
+                requestMapper, cycleMapper, notificationService, availabilityService);
 
         listing = CarRentalListing.builder()
                 .id(LISTING_ID).vehicleId(VEHICLE_ID).ownerId(OWNER_ID)
@@ -207,5 +210,23 @@ class RentalRequestServiceTest {
 
         verify(cycleRepository).save(any(RentalCycle.class));
         verify(notificationService).sendRequestAcceptedNotification(any(), any());
+        verify(availabilityService).pauseOwnerListings(any());
+    }
+
+    @Test
+    void acceptRequest_vehicleLentOut_shouldReturn400WithoutCreatingCycle() {
+        RentalRequest request = RentalRequest.builder()
+                .id(1L).listingId(LISTING_ID).vehicleId(VEHICLE_ID)
+                .renterId(RENTER_ID).ownerId(OWNER_ID).status(RentalRequestStatus.PENDING).build();
+        when(requestRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(request));
+        when(availabilityService.findHoldByOtherThan(VEHICLE_ID, OWNER_ID)).thenReturn(Optional.of(
+                new com.autoadda.apis.vehicle.service.VehicleAvailabilityService.VehicleHold(
+                        com.autoadda.apis.vehicle.service.VehicleAvailabilityService.HoldType.BORROWED, 99, OWNER_ID)));
+
+        GenericResponse response = service.acceptRequest(1L, OWNER_ID);
+
+        assertEquals("400", response.getCode());
+        assertEquals(com.autoadda.apis.vehicle.service.VehicleAvailabilityService.LENT_OUT_MESSAGE, response.getMessage());
+        org.mockito.Mockito.verify(cycleRepository, org.mockito.Mockito.never()).save(any(RentalCycle.class));
     }
 }

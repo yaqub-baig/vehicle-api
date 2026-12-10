@@ -130,6 +130,10 @@ public class CarpoolListing {
     @Column(nullable = false)
     private CarpoolListingStatus status;
 
+    // Set when the system paused this listing because the vehicle is lent/rented out.
+    @Column(name = "paused_reason")
+    private String pausedReason;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 

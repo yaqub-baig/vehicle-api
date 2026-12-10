@@ -39,6 +39,8 @@ public class CarpoolListingResponse {
     private CarpoolVehicleResponse vehicleDetails;
     private List<MediaFileResponse> images;
     private CarpoolListingStatus status;
+    // Why the listing is paused, e.g. the vehicle is lent out. null when not paused by the system.
+    private String pausedReason;
     private CarpoolFrequency frequency;
     private CarpoolTripDirection tripDirection;
     private DriverGender driverGender;

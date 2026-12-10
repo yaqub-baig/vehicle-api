@@ -28,6 +28,8 @@ public class CarRentalListingResponse {
     private String description;
     private String location;
     private RentalListingStatus status;
+    // Why the listing is paused, e.g. the vehicle is lent out. null when not paused by the system.
+    private String pausedReason;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 

@@ -13,6 +13,7 @@ import com.autoadda.apis.vehicle.response.CarRentalListingResponse;
 import com.autoadda.apis.vehicle.response.GenericResponse;
 import com.autoadda.apis.vehicle.response.PagedResponse;
 import com.autoadda.apis.vehicle.service.CarRentalListingService;
+import com.autoadda.apis.vehicle.service.VehicleAvailabilityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -35,6 +36,7 @@ public class CarRentalListingServiceImpl implements CarRentalListingService {
     private final CarRentalListingRepository listingRepository;
     private final VehicleDetailsRepository vehicleDetailsRepository;
     private final CarRentalListingMapper mapper;
+    private final VehicleAvailabilityService availabilityService;
 
     @Override
     @Transactional
@@ -60,6 +62,11 @@ public class CarRentalListingServiceImpl implements CarRentalListingService {
                     .status(ERROR).code("400")
                     .message("This vehicle already has an active rental listing")
                     .build();
+        }
+
+        Optional<VehicleAvailabilityService.VehicleHold> hold = availabilityService.findHoldByOtherThan(request.getVehicleId(), ownerId);
+        if (hold.isPresent()) {
+            return GenericResponse.builder().status(ERROR).code("400").message(hold.get().message()).build();
         }
 
         if (request.getPricePerDay() == null || request.getPricePerDay().compareTo(BigDecimal.ZERO) <= 0) {
@@ -144,7 +151,13 @@ public class CarRentalListingServiceImpl implements CarRentalListingService {
                     .build();
         }
 
+        Optional<VehicleAvailabilityService.VehicleHold> hold = availabilityService.findHoldByOtherThan(listing.getVehicleId(), ownerId);
+        if (hold.isPresent()) {
+            return GenericResponse.builder().status(ERROR).code("400").message(hold.get().message()).build();
+        }
+
         listing.setStatus(RentalListingStatus.ACTIVE);
+        listing.setPausedReason(null);
         CarRentalListing saved = listingRepository.save(listing);
         VehicleDetails vehicle = vehicleDetailsRepository.findById(saved.getVehicleId()).orElse(null);
 

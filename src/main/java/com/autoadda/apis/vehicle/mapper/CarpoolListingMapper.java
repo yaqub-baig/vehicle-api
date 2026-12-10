@@ -149,6 +149,7 @@ public class CarpoolListingMapper {
                         ? entity.getImages().stream().map(mediaFileMapper::toResponse).toList()
                         : List.of())
                 .status(entity.getStatus())
+                .pausedReason(entity.getPausedReason())
                 .frequency(entity.getFrequency())
                 .tripDirection(entity.getTripDirection())
                 .driverGender(entity.getDriverGender())

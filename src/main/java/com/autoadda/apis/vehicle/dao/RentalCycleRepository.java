@@ -20,4 +20,6 @@ public interface RentalCycleRepository extends JpaRepository<RentalCycle, Long> 
     List<RentalCycle> findByOwnerIdAndIsDeletedFalseOrderByCreatedAtDesc(Integer ownerId);
 
     boolean existsByVehicleIdAndStatusInAndIsDeletedFalse(Integer vehicleId, List<RentalCycleStatus> statuses);
+
+    Optional<RentalCycle> findFirstByVehicleIdAndStatusInAndIsDeletedFalse(Integer vehicleId, List<RentalCycleStatus> statuses);
 }
