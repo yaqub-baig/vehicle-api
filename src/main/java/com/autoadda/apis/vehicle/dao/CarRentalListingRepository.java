@@ -18,4 +18,8 @@ public interface CarRentalListingRepository extends JpaRepository<CarRentalListi
     Optional<CarRentalListing> findByVehicleIdAndIsDeletedFalse(Integer vehicleId);
 
     boolean existsByVehicleIdAndStatusAndIsDeletedFalse(Integer vehicleId, RentalListingStatus status);
+
+    List<CarRentalListing> findByVehicleIdAndStatusAndIsDeletedFalse(Integer vehicleId, RentalListingStatus status);
+
+    List<CarRentalListing> findByVehicleIdAndStatusAndPausedReasonIsNotNullAndIsDeletedFalse(Integer vehicleId, RentalListingStatus status);
 }

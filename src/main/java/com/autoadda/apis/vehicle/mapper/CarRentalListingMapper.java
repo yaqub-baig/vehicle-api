@@ -56,6 +56,7 @@ public class CarRentalListingMapper {
                 .description(entity.getDescription())
                 .location(entity.getLocation())
                 .status(entity.getStatus())
+                .pausedReason(entity.getPausedReason())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt());
 

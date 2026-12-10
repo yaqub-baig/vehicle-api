@@ -45,6 +45,7 @@ public class ImplicitCarpoolListingRequest {
     private CarpoolFrequency frequency;
     private CarpoolTripDirection tripDirection;
     private DriverGender driverGender;
-    private Long nationalityCountryId;
+    // ISO 3166-1 alpha-2, e.g. "AE"
+    private String nationality;
     private Set<LanguageSpoken> languagesSpoken;
 }

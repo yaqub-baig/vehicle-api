@@ -11,6 +11,7 @@ import com.autoadda.apis.vehicle.request.RentalCycleReturnRequest;
 import com.autoadda.apis.vehicle.request.RentalCycleStartRequest;
 import com.autoadda.apis.vehicle.response.GenericResponse;
 import com.autoadda.apis.vehicle.service.RentalCycleService;
+import com.autoadda.apis.vehicle.service.VehicleAvailabilityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,6 +38,7 @@ public class RentalCycleServiceImpl implements RentalCycleService {
     private final RentalCycleRepository cycleRepository;
     private final RentalCycleMapper mapper;
     private final RentalNotificationService notificationService;
+    private final VehicleAvailabilityService availabilityService;
 
     @Override
     public GenericResponse getCycleById(Long cycleId, Integer callerId) {
@@ -192,6 +194,7 @@ public class RentalCycleServiceImpl implements RentalCycleService {
         RentalCycle saved = cycleRepository.save(cycle);
 
         log.info("Rental cycle {} returned by renter {}; final price {}", cycleId, renterId, saved.getFinalPrice());
+        availabilityService.resumeOwnerListings(saved.getVehicleId());
 
         notificationService.sendCycleReturnedNotification(saved);
 
@@ -226,6 +229,7 @@ public class RentalCycleServiceImpl implements RentalCycleService {
         RentalCycle saved = cycleRepository.save(cycle);
 
         log.info("Rental cycle {} cancelled by caller {}", cycleId, callerId);
+        availabilityService.resumeOwnerListings(saved.getVehicleId());
 
         notificationService.sendCycleCancelledNotification(saved);
 

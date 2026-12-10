@@ -33,6 +33,9 @@ import static org.mockito.Mockito.when;
 class RentalCycleServiceTest {
 
     @Mock
+    private com.autoadda.apis.vehicle.service.VehicleAvailabilityService availabilityService;
+
+    @Mock
     private RentalCycleRepository cycleRepository;
 
     @Mock
@@ -49,7 +52,7 @@ class RentalCycleServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new RentalCycleServiceImpl(cycleRepository, mapper, notificationService);
+        service = new RentalCycleServiceImpl(cycleRepository, mapper, notificationService, availabilityService);
 
         lenient().when(mapper.toResponse(any(RentalCycle.class))).thenReturn(RentalCycleResponse.builder().build());
         lenient().when(cycleRepository.save(any(RentalCycle.class)))
@@ -101,6 +104,7 @@ class RentalCycleServiceTest {
         assertEquals(0, BigDecimal.valueOf(75).compareTo(saved.getExcessKmPenalty()));
         assertEquals(0, BigDecimal.valueOf(60).compareTo(saved.getLateReturnPenalty()));
         assertEquals(0, BigDecimal.valueOf(415).compareTo(saved.getFinalPrice()));
+        verify(availabilityService).resumeOwnerListings(any());
     }
 
     @Test

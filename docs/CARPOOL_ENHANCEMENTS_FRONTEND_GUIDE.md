@@ -417,6 +417,22 @@ Seeker (userId 202) calls `PUT /carpool-connections/7/cancel`:
 
 ---
 
+## Nationality — ISO Country Code
+
+`nationality` on carpool listings is an **ISO 3166-1 alpha-2 code** (e.g. `"AE"`, `"IN"`), the same value
+stored on the user's identity profile. Send it straight from the profile; no country-id lookup is needed.
+
+| Where | Before | Now |
+|---|---|---|
+| Create / update listing, implicit listing (`requesterListingDetails`) | `nationalityCountryId: 5` | `nationality: "AE"` |
+| Listing response | `nationality: { id, code, name, ... }` | `nationality: "AE"` |
+| Browse filter | `?nationalityCountryId=5` | `?nationality=AE` |
+
+The code is trimmed and upper-cased (`" ae "` → `"AE"`). An invalid code such as `UAE` returns 400.
+To show a name, use `new Intl.DisplayNames(['en'], { type: 'region' }).of('AE')`.
+
+---
+
 ## Error Responses — New Cases
 
 | Scenario | code | message |

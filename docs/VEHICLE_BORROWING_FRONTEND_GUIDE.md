@@ -1,5 +1,8 @@
 # Vehicle Borrowing - Frontend Integration Guide
 
+> **Vehicle availability:** a vehicle that's lent or rented out can't be listed by its owner, and the owner's listings for it pause automatically. See [VEHICLE_AVAILABILITY_FRONTEND_GUIDE.md](VEHICLE_AVAILABILITY_FRONTEND_GUIDE.md).
+> Borrowing a vehicle that's rented out is rejected (400, "This vehicle is currently rented out…"), and `GET /vehicle-borrowings/vehicle/{vehicleId}/available` returns `false` while it's rented. A borrower **can** offer a carpool with the vehicle they're borrowing.
+
 ## Overview
 
 This guide covers the integration of the Vehicle Borrowing feature into the AutoAdda frontend application using React (JSX/JS).

@@ -15,7 +15,6 @@ import com.autoadda.apis.vehicle.entity.VehicleDetails;
 import com.autoadda.apis.vehicle.enums.CarpoolFrequency;
 import com.autoadda.apis.vehicle.enums.CarpoolListingStatus;
 import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
-import com.autoadda.apis.vehicle.entity.Country;
 import com.autoadda.apis.vehicle.exception.ResourceNotFoundException;
 import com.autoadda.apis.vehicle.request.AddressRequest;
 import com.autoadda.apis.vehicle.request.CarpoolListingRequest;
@@ -23,6 +22,7 @@ import com.autoadda.apis.vehicle.response.AddressResponse;
 import com.autoadda.apis.vehicle.response.CarpoolListingResponse;
 import com.autoadda.apis.vehicle.response.CarpoolVehicleResponse;
 import com.autoadda.apis.vehicle.response.UserResponse;
+import com.autoadda.apis.vehicle.util.CountryCodes;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -67,7 +67,7 @@ public class CarpoolListingMapper {
                 .tripDirection(request.getTripDirection() != null ? request.getTripDirection() : CarpoolTripDirection.ONE_WAY)
                 .driverGender(request.getDriverGender())
                 .driverGenderPreference(request.getDriverGenderPreference())
-                .nationality(resolveNationality(request.getNationalityCountryId()))
+                .nationality(CountryCodes.normalizeOptional(request.getNationality()))
                 .languagesSpoken(request.getLanguagesSpoken() != null ? new HashSet<>(request.getLanguagesSpoken()) : new HashSet<>())
                 .status(CarpoolListingStatus.ACTIVE)
                 .isDeleted(false)
@@ -89,7 +89,7 @@ public class CarpoolListingMapper {
         if (request.getTripDirection() != null) entity.setTripDirection(request.getTripDirection());
         entity.setDriverGender(request.getDriverGender());
         entity.setDriverGenderPreference(request.getDriverGenderPreference());
-        entity.setNationality(resolveNationality(request.getNationalityCountryId()));
+        entity.setNationality(CountryCodes.normalizeOptional(request.getNationality()));
         if (request.getLanguagesSpoken() != null) {
             entity.setLanguagesSpoken(new HashSet<>(request.getLanguagesSpoken()));
         }
@@ -149,11 +149,12 @@ public class CarpoolListingMapper {
                         ? entity.getImages().stream().map(mediaFileMapper::toResponse).toList()
                         : List.of())
                 .status(entity.getStatus())
+                .pausedReason(entity.getPausedReason())
                 .frequency(entity.getFrequency())
                 .tripDirection(entity.getTripDirection())
                 .driverGender(entity.getDriverGender())
                 .driverGenderPreference(entity.getDriverGenderPreference())
-                .nationality(entity.getNationality() != null ? countryMapper.toResponse(entity.getNationality()) : null)
+                .nationality(entity.getNationality())
                 .languagesSpoken(entity.getLanguagesSpoken())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt());
@@ -201,9 +202,4 @@ public class CarpoolListingMapper {
         return mediaFileRepository.findAllById(imageIds);
     }
 
-    private Country resolveNationality(Long countryId) {
-        if (countryId == null) return null;
-        return countryRepository.findById(countryId)
-                .orElseThrow(() -> new ResourceNotFoundException("Nationality country not found"));
-    }
 }

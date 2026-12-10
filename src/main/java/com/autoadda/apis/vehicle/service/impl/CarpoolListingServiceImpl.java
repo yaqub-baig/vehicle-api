@@ -1,7 +1,9 @@
 package com.autoadda.apis.vehicle.service.impl;
 
 import com.autoadda.apis.vehicle.dao.CarpoolListingRepository;
+import com.autoadda.apis.vehicle.dao.VehicleDetailsRepository;
 import com.autoadda.apis.vehicle.entity.CarpoolListing;
+import com.autoadda.apis.vehicle.entity.VehicleDetails;
 import com.autoadda.apis.vehicle.enums.CarpoolFrequency;
 import com.autoadda.apis.vehicle.enums.CarpoolListingStatus;
 import com.autoadda.apis.vehicle.enums.CarpoolListingType;
@@ -12,10 +14,13 @@ import com.autoadda.apis.vehicle.mapper.CarpoolListingMapper;
 import com.autoadda.apis.vehicle.request.CarpoolListingRequest;
 import com.autoadda.apis.vehicle.response.GenericResponse;
 import com.autoadda.apis.vehicle.service.CarpoolListingService;
+import com.autoadda.apis.vehicle.service.VehicleAvailabilityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.autoadda.apis.vehicle.util.CountryCodes;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -33,6 +38,8 @@ public class CarpoolListingServiceImpl implements CarpoolListingService {
 
     private final CarpoolListingRepository listingRepository;
     private final CarpoolListingMapper listingMapper;
+    private final VehicleDetailsRepository vehicleDetailsRepository;
+    private final VehicleAvailabilityService availabilityService;
 
     @Override
     @Transactional
@@ -42,6 +49,11 @@ public class CarpoolListingServiceImpl implements CarpoolListingService {
         GenericResponse validationError = validateListingRequest(request);
         if (validationError != null) {
             return validationError;
+        }
+
+        GenericResponse vehicleError = validateVehicleUse(request.getVehicleDetailsId(), userId);
+        if (vehicleError != null) {
+            return vehicleError;
         }
 
         CarpoolListing listing = listingMapper.toEntity(request, userId);
@@ -90,6 +102,11 @@ public class CarpoolListingServiceImpl implements CarpoolListingService {
             return validationError;
         }
 
+        GenericResponse vehicleError = validateVehicleUse(request.getVehicleDetailsId(), userId);
+        if (vehicleError != null) {
+            return vehicleError;
+        }
+
         listingMapper.applyUpdate(listing, request);
         CarpoolListing savedListing = listingRepository.save(listing);
 
@@ -132,7 +149,9 @@ public class CarpoolListingServiceImpl implements CarpoolListingService {
                     .build();
         }
 
-        if (listing.getStatus() != CarpoolListingStatus.ACTIVE) {
+        boolean cancellingPaused = newStatus == CarpoolListingStatus.CANCELLED
+                && listing.getStatus() == CarpoolListingStatus.PAUSED;
+        if (listing.getStatus() != CarpoolListingStatus.ACTIVE && !cancellingPaused) {
             return GenericResponse.builder()
                     .status(ERROR)
                     .code("400")
@@ -141,6 +160,7 @@ public class CarpoolListingServiceImpl implements CarpoolListingService {
         }
 
         listing.setStatus(newStatus);
+        listing.setPausedReason(null);
         CarpoolListing savedListing = listingRepository.save(listing);
 
         log.info("Carpool listing {} {} by user {}", listingId, actionDescription, userId);
@@ -243,10 +263,10 @@ public class CarpoolListingServiceImpl implements CarpoolListingService {
     public GenericResponse browseListings(CarpoolListingType type, Long originTerritoryAreaId,
                                            Long destinationTerritoryAreaId, CarpoolFrequency frequency,
                                            CarpoolTripDirection tripDirection, DriverGender driverGender,
-                                           Long nationalityCountryId, LanguageSpoken language) {
+                                           String nationality, LanguageSpoken language) {
         List<CarpoolListing> listings = listingRepository
                 .browseListings(type, originTerritoryAreaId, destinationTerritoryAreaId,
-                        frequency, tripDirection, driverGender, nationalityCountryId, language,
+                        frequency, tripDirection, driverGender, CountryCodes.normalizeOptional(nationality), language,
                         CarpoolListingStatus.ACTIVE);
 
         return GenericResponse.builder()
@@ -255,6 +275,35 @@ public class CarpoolListingServiceImpl implements CarpoolListingService {
                 .message(LISTINGS_RETRIEVED_SUCCESSFULLY)
                 .body(listingMapper.toResponseList(listings))
                 .build();
+    }
+
+    /**
+     * A vehicle on a carpool listing must be usable by the poster right now: while it is lent or
+     * rented out only the current borrower/renter may use it; otherwise only its owner.
+     */
+    private GenericResponse validateVehicleUse(Integer vehicleId, Integer userId) {
+        if (vehicleId == null) {
+            return null;
+        }
+        Optional<VehicleDetails> vehicle = vehicleDetailsRepository.findById(vehicleId);
+        if (vehicle.isEmpty()) {
+            return GenericResponse.builder().status(ERROR).code("404").message("Vehicle not found").build();
+        }
+        Optional<VehicleAvailabilityService.VehicleHold> hold =
+                availabilityService.findHoldByOtherThan(vehicleId, vehicle.get().getCustomerId());
+        if (hold.isPresent()) {
+            return hold.get().holderId().equals(userId)
+                    ? null
+                    : GenericResponse.builder().status(ERROR).code("400").message(hold.get().message()).build();
+        }
+        if (!userId.equals(vehicle.get().getCustomerId())) {
+            return GenericResponse.builder()
+                    .status(ERROR)
+                    .code("403")
+                    .message("You can only offer a carpool with your own vehicle, or one you are currently borrowing or renting")
+                    .build();
+        }
+        return null;
     }
 
     private GenericResponse validateListingRequest(CarpoolListingRequest request) {

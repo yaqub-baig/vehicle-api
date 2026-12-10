@@ -437,7 +437,7 @@ public class CarpoolConnectionServiceImpl implements CarpoolConnectionService {
         listingRequest.setFrequency(details.getFrequency());
         listingRequest.setTripDirection(details.getTripDirection());
         listingRequest.setDriverGender(type == CarpoolListingType.OFFER ? details.getDriverGender() : null);
-        listingRequest.setNationalityCountryId(details.getNationalityCountryId());
+        listingRequest.setNationality(details.getNationality());
         listingRequest.setLanguagesSpoken(details.getLanguagesSpoken());
 
         CarpoolListing listing = listingMapper.toEntity(listingRequest, userId);

@@ -45,6 +45,9 @@ import static org.mockito.Mockito.when;
 class VehicleBorrowingServiceTest {
 
     @Mock
+    private com.autoadda.apis.vehicle.service.VehicleAvailabilityService availabilityService;
+
+    @Mock
     private VehicleBorrowingRepository borrowingRepository;
 
     @Mock
@@ -84,7 +87,7 @@ class VehicleBorrowingServiceTest {
     void setUp() {
         service = new VehicleBorrowingServiceImpl(borrowingRepository, transferRepository,
                 vehicleRepository, mediaFileRepository, garageClient, authClient, mapper, notificationService,
-                trustedBorrowerRepository);
+                trustedBorrowerRepository, availabilityService);
 
         vehicle = VehicleDetails.builder()
                 .id(VEHICLE_ID)
@@ -128,6 +131,7 @@ class VehicleBorrowingServiceTest {
         assertEquals(OWNER_ID, saved.getOwnerId());
         assertNotNull(saved.getBorrowingTime());
         verify(notificationService).sendQuickBorrowNotification(any(), any());
+        verify(availabilityService).pauseOwnerListings(VEHICLE_ID);
     }
 
     @Test
@@ -418,5 +422,36 @@ class VehicleBorrowingServiceTest {
         assertEquals("all good", borrowing.getReturnNotes());
         assertEquals(Boolean.TRUE, borrowing.getKeyReturned());
         assertEquals(Boolean.TRUE, borrowing.getKeyReturnedConfirmedByOwner());
+    }
+
+    @Test
+    void quickBorrow_vehicleRentedOut_shouldReturn400() {
+        when(availabilityService.findHold(VEHICLE_ID)).thenReturn(java.util.Optional.of(
+                new com.autoadda.apis.vehicle.service.VehicleAvailabilityService.VehicleHold(
+                        com.autoadda.apis.vehicle.service.VehicleAvailabilityService.HoldType.RENTED, OTHER_USER_ID, OWNER_ID)));
+        QuickBorrowRequest request = new QuickBorrowRequest();
+        request.setVehicleId(VEHICLE_ID);
+        request.setBorrowerId(BORROWER_ID);
+        lenient().when(authClient.getUser(BORROWER_ID)).thenReturn(UserResponse.builder().id(BORROWER_ID).build());
+
+        GenericResponse response = service.quickBorrow(request, OWNER_ID);
+
+        assertEquals("400", response.getCode());
+        assertEquals(com.autoadda.apis.vehicle.service.VehicleAvailabilityService.RENTED_OUT_MESSAGE, response.getMessage());
+        verify(borrowingRepository, never()).save(any());
+    }
+
+    @Test
+    void isVehicleAvailableForBorrowing_rentedOut_shouldBeFalse() {
+        when(availabilityService.findHold(VEHICLE_ID)).thenReturn(java.util.Optional.of(
+                new com.autoadda.apis.vehicle.service.VehicleAvailabilityService.VehicleHold(
+                        com.autoadda.apis.vehicle.service.VehicleAvailabilityService.HoldType.RENTED, OTHER_USER_ID, OWNER_ID)));
+
+        org.junit.jupiter.api.Assertions.assertFalse(service.isVehicleAvailableForBorrowing(VEHICLE_ID));
+    }
+
+    @Test
+    void isVehicleAvailableForBorrowing_free_shouldBeTrue() {
+        org.junit.jupiter.api.Assertions.assertTrue(service.isVehicleAvailableForBorrowing(VEHICLE_ID));
     }
 }

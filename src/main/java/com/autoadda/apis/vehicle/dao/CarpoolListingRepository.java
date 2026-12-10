@@ -20,6 +20,12 @@ import java.util.Optional;
 @Repository
 public interface CarpoolListingRepository extends JpaRepository<CarpoolListing, Long> {
 
+    List<CarpoolListing> findByVehicleDetails_IdAndUserIdAndStatusAndIsDeletedFalse(
+            Integer vehicleId, Integer userId, CarpoolListingStatus status);
+
+    List<CarpoolListing> findByVehicleDetails_IdAndStatusAndPausedReasonIsNotNullAndIsDeletedFalse(
+            Integer vehicleId, CarpoolListingStatus status);
+
     Optional<CarpoolListing> findByIdAndIsDeletedFalse(Long id);
 
     List<CarpoolListing> findByUserIdAndDiscoverableTrueAndIsDeletedFalseOrderByCreatedAtDesc(Integer userId);
@@ -39,7 +45,7 @@ public interface CarpoolListingRepository extends JpaRepository<CarpoolListing, 
            "CASE WHEN :tripDirection IS NULL THEN 0 WHEN l.tripDirection = :tripDirection THEN 0 ELSE 1 END ASC, " +
            "CASE WHEN :driverGender IS NULL THEN 0 WHEN l.driverGender = :driverGender THEN 0 ELSE 1 END ASC, " +
            "CASE WHEN :language IS NULL THEN 0 WHEN :language MEMBER OF l.languagesSpoken THEN 0 ELSE 1 END ASC, " +
-           "CASE WHEN :nationalityCountryId IS NULL THEN 0 WHEN l.nationality.id = :nationalityCountryId THEN 0 ELSE 1 END ASC, " +
+           "CASE WHEN :nationality IS NULL THEN 0 WHEN l.nationality = :nationality THEN 0 ELSE 1 END ASC, " +
            "l.travelDateTime ASC")
     List<CarpoolListing> browseListings(@Param("type") CarpoolListingType type,
                                          @Param("originTerritoryAreaId") Long originTerritoryAreaId,
@@ -47,7 +53,7 @@ public interface CarpoolListingRepository extends JpaRepository<CarpoolListing, 
                                          @Param("frequency") CarpoolFrequency frequency,
                                          @Param("tripDirection") CarpoolTripDirection tripDirection,
                                          @Param("driverGender") DriverGender driverGender,
-                                         @Param("nationalityCountryId") Long nationalityCountryId,
+                                         @Param("nationality") String nationality,
                                          @Param("language") LanguageSpoken language,
                                          @Param("status") CarpoolListingStatus status);
 

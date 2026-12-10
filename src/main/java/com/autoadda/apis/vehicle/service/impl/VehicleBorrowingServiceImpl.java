@@ -26,6 +26,7 @@ import com.autoadda.apis.vehicle.request.VehicleBorrowingRequest;
 import com.autoadda.apis.vehicle.response.UserResponse;
 import com.autoadda.apis.vehicle.response.GenericResponse;
 import com.autoadda.apis.vehicle.response.VehicleServiceHistoryResponse;
+import com.autoadda.apis.vehicle.service.VehicleAvailabilityService;
 import com.autoadda.apis.vehicle.service.VehicleBorrowingService;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
@@ -63,6 +64,15 @@ public class VehicleBorrowingServiceImpl implements VehicleBorrowingService {
     private final VehicleBorrowingMapper mapper;
     private final BorrowingNotificationService notificationService;
     private final TrustedBorrowerRepository trustedBorrowerRepository;
+    private final VehicleAvailabilityService availabilityService;
+
+    /** 400 response when the vehicle is rented out (lending and renting can't overlap), else null. */
+    private GenericResponse rejectIfRentedOut(Integer vehicleId) {
+        return availabilityService.findHold(vehicleId)
+                .filter(hold -> hold.type() == VehicleAvailabilityService.HoldType.RENTED)
+                .map(hold -> GenericResponse.builder().status(ERROR).code("400").message(hold.message()).build())
+                .orElse(null);
+    }
 
     @Override
     @Transactional
@@ -102,6 +112,11 @@ public class VehicleBorrowingServiceImpl implements VehicleBorrowingService {
                     .code("400")
                     .message("Vehicle is currently in service at a garage")
                     .build();
+        }
+
+        GenericResponse rentedOut = rejectIfRentedOut(request.getVehicleId());
+        if (rentedOut != null) {
+            return rentedOut;
         }
 
         if (request.getExpectedReturnTime().isBefore(LocalDateTime.now())) {
@@ -161,10 +176,16 @@ public class VehicleBorrowingServiceImpl implements VehicleBorrowingService {
                     .build();
         }
 
+        GenericResponse rentedOut = rejectIfRentedOut(borrowing.getVehicleId());
+        if (rentedOut != null) {
+            return rentedOut;
+        }
+
         borrowing.setStatus(BorrowingStatus.APPROVED);
         VehicleBorrowing savedBorrowing = borrowingRepository.save(borrowing);
 
         log.info("Borrowing request {} approved by owner {}", borrowingId, ownerId);
+        availabilityService.pauseOwnerListings(savedBorrowing.getVehicleId());
 
         Optional<VehicleDetails> vehicleOpt = vehicleRepository.findById(borrowing.getVehicleId());
         vehicleOpt.ifPresent(vehicle -> notificationService.sendApprovalNotification(savedBorrowing, vehicle));
@@ -405,6 +426,9 @@ public class VehicleBorrowingServiceImpl implements VehicleBorrowingService {
         }
 
         VehicleBorrowing savedBorrowing = borrowingRepository.save(borrowing);
+        if (savedBorrowing.getStatus() == BorrowingStatus.RETURNED) {
+            availabilityService.resumeOwnerListings(savedBorrowing.getVehicleId());
+        }
 
         Optional<VehicleDetails> vehicleOpt = vehicleRepository.findById(borrowing.getVehicleId());
         if (savedBorrowing.getStatus() == BorrowingStatus.RETURNED) {
@@ -517,6 +541,7 @@ public class VehicleBorrowingServiceImpl implements VehicleBorrowingService {
         VehicleBorrowing savedBorrowing = borrowingRepository.save(borrowing);
 
         log.info("Borrowing request {} cancelled by borrower {}", borrowingId, borrowerId);
+        availabilityService.resumeOwnerListings(savedBorrowing.getVehicleId());
 
         Optional<VehicleDetails> vehicleOpt = vehicleRepository.findById(borrowing.getVehicleId());
         vehicleOpt.ifPresent(vehicle -> notificationService.sendCancellationNotification(savedBorrowing, vehicle));
@@ -645,7 +670,7 @@ public class VehicleBorrowingServiceImpl implements VehicleBorrowingService {
     public boolean isVehicleAvailableForBorrowing(Integer vehicleId) {
         boolean hasActiveBorrowing = borrowingRepository.hasActiveBorrowing(vehicleId);
         boolean notInGarage = isVehicleNotInGarage(vehicleId);
-        return !hasActiveBorrowing && notInGarage;
+        return !hasActiveBorrowing && notInGarage && rejectIfRentedOut(vehicleId) == null;
     }
 
     @Override
@@ -702,6 +727,11 @@ public class VehicleBorrowingServiceImpl implements VehicleBorrowingService {
                     .build();
         }
 
+        GenericResponse rentedOut = rejectIfRentedOut(request.getVehicleId());
+        if (rentedOut != null) {
+            return rentedOut;
+        }
+
         // 6. Validate borrower exists
         UserResponse borrower;
         try {
@@ -752,6 +782,7 @@ public class VehicleBorrowingServiceImpl implements VehicleBorrowingService {
         VehicleBorrowing savedBorrowing = borrowingRepository.save(borrowing);
 
         log.info("Owner-initiated borrowing created with ID: {} in APPROVED status", savedBorrowing.getId());
+        availabilityService.pauseOwnerListings(savedBorrowing.getVehicleId());
 
         // 9. Notify borrower they've been assigned a vehicle
         notificationService.sendOwnerAssignmentNotification(savedBorrowing, vehicle);
@@ -847,6 +878,11 @@ public class VehicleBorrowingServiceImpl implements VehicleBorrowingService {
                     .build();
         }
 
+        GenericResponse rentedOut = rejectIfRentedOut(request.getVehicleId());
+        if (rentedOut != null) {
+            return rentedOut;
+        }
+
         LocalDateTime expectedReturnTime = request.getExpectedReturnTime() != null
                 ? request.getExpectedReturnTime()
                 : LocalDateTime.now().plusHours(24);
@@ -882,6 +918,7 @@ public class VehicleBorrowingServiceImpl implements VehicleBorrowingService {
         VehicleBorrowing savedBorrowing = borrowingRepository.save(borrowing);
 
         log.info("Quick-borrow created with ID: {} in ACTIVE status", savedBorrowing.getId());
+        availabilityService.pauseOwnerListings(savedBorrowing.getVehicleId());
 
         notificationService.sendQuickBorrowNotification(savedBorrowing, vehicle);
 
@@ -971,6 +1008,7 @@ public class VehicleBorrowingServiceImpl implements VehicleBorrowingService {
         VehicleBorrowing savedBorrowing = borrowingRepository.save(borrowing);
 
         log.info("Quick-return completed for borrowing {} by caller {}", borrowingId, callerId);
+        availabilityService.resumeOwnerListings(savedBorrowing.getVehicleId());
 
         Optional<VehicleDetails> vehicleOpt = vehicleRepository.findById(borrowing.getVehicleId());
         vehicleOpt.ifPresent(vehicle -> notificationService.sendReturnConfirmedNotification(savedBorrowing, vehicle));
