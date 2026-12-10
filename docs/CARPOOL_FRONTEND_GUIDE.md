@@ -1,5 +1,8 @@
 # Car Pooling - Frontend Integration Guide
 
+> **Vehicle availability:** a vehicle that's lent or rented out can't be listed by its owner, and the owner's listings for it pause automatically. See [VEHICLE_AVAILABILITY_FRONTEND_GUIDE.md](VEHICLE_AVAILABILITY_FRONTEND_GUIDE.md).
+> Carpool listings have a new `PAUSED` status and a `pausedReason` field. A `vehicleDetailsId` on a listing must be the poster's own vehicle, or the one they're currently borrowing or renting.
+
 ## Overview
 
 This guide covers integrating the Car Pooling feature into the AutoAdda frontend (React/JS). It follows the same conventions as `VEHICLE_BORROWING_FRONTEND_GUIDE.md` — reuse the existing `src/config/api.js` (`API_BASE_URL`, `getHeaders(userId)`) rather than redefining it.
@@ -339,6 +342,10 @@ All errors are returned with HTTP 200 and `status: "error"` (or `"failed"` for f
 | Travel time in the past | 400 | Travel date/time must be in the future |
 | Unknown country/state/area/street id in an address | 404 | Country not found / State/territory not found / Territory area not found / Street not found |
 | OFFER without seats | 400 | Available seats are required for an offer listing |
+| `vehicleDetailsId` is not yours and you aren't borrowing/renting it | 403 | You can only offer a carpool with your own vehicle, or one you are currently borrowing or renting |
+| Owner using a vehicle that's lent or rented out | 400 | This vehicle is currently lent out / rented out. It is unavailable until it is returned. |
+| Editing or completing a `PAUSED` listing | 400 | Only active listings can be edited / Only active listings can be marked as completed |
+| Invalid `nationality` (not an ISO 3166-1 alpha-2 code) | 400 | nationality must be an ISO 3166-1 alpha-2 country code, e.g. AE |
 | Connecting to your own listing | 400 | Cannot connect to your own listing |
 | Connecting same-type listings | 400 | Can only connect to the opposite listing type |
 | Incompatible route/budget | 400 | These listings are not compatible for connecting |

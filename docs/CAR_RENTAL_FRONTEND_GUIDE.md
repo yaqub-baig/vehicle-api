@@ -1,5 +1,7 @@
 # Car Rental Service - Frontend Integration Guide
 
+> **Vehicle availability:** a vehicle that's lent or rented out can't be listed by its owner, and the owner's listings for it pause automatically. See [VEHICLE_AVAILABILITY_FRONTEND_GUIDE.md](VEHICLE_AVAILABILITY_FRONTEND_GUIDE.md).
+
 ## Overview
 
 This guide covers integrating the Car Rental Service into the AutoAdda frontend (React/JS). It follows the same conventions as `CARPOOL_FRONTEND_GUIDE.md` and `VEHICLE_BORROWING_FRONTEND_GUIDE.md` — reuse the existing `src/config/api.js` (`API_BASE_URL`, `getHeaders(userId)`) rather than redefining it.
@@ -292,6 +294,8 @@ export const RENTAL_LISTING_STATUS_LABELS = {
   PAUSED: 'Paused',
   REMOVED: 'Removed'
 };
+// A PAUSED listing with a non-null `pausedReason` was paused automatically because the vehicle is out;
+// show `pausedReason` and hide "Reactivate". It resumes on its own when the vehicle comes back.
 export const RENTAL_LISTING_STATUS_COLORS = {
   ACTIVE: '#4CAF50',
   PAUSED: '#FFA500',
@@ -553,6 +557,7 @@ All errors are returned with HTTP 200 and `status: "error"` (or `"failed"` for f
 | Listing not found | 404 | Rental listing not found |
 | Creating a listing for a vehicle you don't own | 403 | You can only create a rental listing for your own vehicle |
 | Vehicle already has an active listing | 400 | This vehicle already has an active rental listing |
+| Creating/reactivating a listing, or accepting a request, while the vehicle is lent or rented out | 400 | This vehicle is currently lent out / rented out. It is unavailable until it is returned. |
 | Price per day missing/non-positive | 400 | Price per day must be positive |
 | Location missing/blank | failed | Location is required |
 | Requesting your own listing | 400 | Cannot rent your own vehicle |
