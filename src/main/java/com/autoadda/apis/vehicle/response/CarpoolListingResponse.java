@@ -13,6 +13,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -32,6 +33,8 @@ public class CarpoolListingResponse {
     private LocalDateTime travelDateTime;
     // Only populated for ROUND_TRIP listings.
     private LocalDateTime returnDateTime;
+    // Repeating listings: last date a trip may fall on (null = no end). travelDateTime is always the next trip.
+    private LocalDate recurrenceEndDate;
     private BigDecimal budget;
     private Integer availableSeats;
     private String carDescription;

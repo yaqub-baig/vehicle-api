@@ -131,6 +131,7 @@ export const connectDirect = async (userId, targetListingId, requesterListingDet
 | Field | Type | Who sends it | Required? | Default |
 |---|---|---|---|---|
 | `frequency` | `CarpoolFrequency` | OFFER + SEEKER | No | `ONE_TIME` |
+| `recurrenceEndDate` | `LocalDate` (`"2027-03-31"`) | OFFER + SEEKER, repeating only | No | `null` (repeats until cancelled) |
 | `tripDirection` | `CarpoolTripDirection` | OFFER + SEEKER | No | `ONE_WAY` |
 | `driverGender` | `DriverGender` | **OFFER only** | No | `null` |
 | `driverGenderPreference` | `DriverGenderPreference` | **SEEKER only** | No | `null` |
@@ -184,6 +185,42 @@ Every listing response now includes:
 | `driverGender` | present if driver declared it | always `null` |
 | `driverGenderPreference` | always `null` | present if seeker set a preference |
 | `availableSeats` | live count (decrements on booking) | always `null` |
+
+---
+
+## Repeating Trips (DAILY / WEEKLY / MONTHLY)
+
+A repeating listing is **one listing that moves forward** to its next trip. It doesn't expire after the first trip.
+
+- `travelDateTime` is always the **next** trip. About 30 minutes after a trip's time passes (the expiry sweep
+  interval), the server moves it on by 1 day, 1 week or 1 month at the same time of day. `returnDateTime`
+  moves by the same amount.
+- The listing stays `ACTIVE`, so it keeps showing in browse and matching.
+- **Seats are standing bookings.** An accepted passenger keeps their seat on every trip, and `availableSeats`
+  doesn't reset. A fully booked repeating ride stays `COMPLETED` but its `travelDateTime` still moves forward.
+  A seat frees up only when a connection is cancelled.
+- `recurrenceEndDate` (optional) is the last date a trip may fall on, and it's included. After the last trip
+  the listing becomes `EXPIRED`. `null` means it repeats until the poster cancels it.
+- `ONE_TIME` listings work as before: they expire once `travelDateTime` passes.
+- A repeating listing that was paused while its vehicle was lent or rented out also moves on to its next trip
+  when it resumes, instead of expiring.
+
+```
+DAILY offer, travelDateTime 12 Dec 08:00, recurrenceEndDate 14 Dec
+12 Dec ~08:30 → travelDateTime 13 Dec 08:00, ACTIVE
+13 Dec ~08:30 → travelDateTime 14 Dec 08:00, ACTIVE
+14 Dec ~08:30 → no trip after 14 Dec → EXPIRED
+```
+
+**UI rules:**
+- Show the schedule from `frequency` + the time of `travelDateTime`, e.g. "Daily at 08:00 · next trip 13 Dec".
+- Show "until 31 Mar" when `recurrenceEndDate` is set.
+- In the create/edit form, show the optional end-date picker only for `DAILY` / `WEEKLY` / `MONTHLY`.
+- Monthly trips on the 29th–31st move to the last day of shorter months, and stay on that earlier day afterwards.
+
+| Error | code | message |
+|---|---|---|
+| `recurrenceEndDate` before the first trip's date | 400 | Recurrence end date can't be before the first trip date |
 
 ---
 

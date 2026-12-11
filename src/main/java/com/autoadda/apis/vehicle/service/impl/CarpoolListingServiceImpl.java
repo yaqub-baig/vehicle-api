@@ -315,6 +315,15 @@ public class CarpoolListingServiceImpl implements CarpoolListingService {
                     .build();
         }
 
+        if (request.getRecurrenceEndDate() != null
+                && request.getRecurrenceEndDate().isBefore(request.getTravelDateTime().toLocalDate())) {
+            return GenericResponse.builder()
+                    .status(ERROR)
+                    .code("400")
+                    .message("Recurrence end date can't be before the first trip date")
+                    .build();
+        }
+
         if (request.getType() == CarpoolListingType.OFFER) {
             if (request.getAvailableSeats() == null || request.getAvailableSeats() <= 0) {
                 return GenericResponse.builder()

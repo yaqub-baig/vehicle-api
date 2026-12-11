@@ -10,6 +10,7 @@ import com.autoadda.apis.vehicle.enums.BorrowingStatus;
 import com.autoadda.apis.vehicle.enums.CarpoolListingStatus;
 import com.autoadda.apis.vehicle.enums.RentalCycleStatus;
 import com.autoadda.apis.vehicle.enums.RentalListingStatus;
+import com.autoadda.apis.vehicle.util.CarpoolRecurrence;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -118,7 +119,7 @@ public class VehicleAvailabilityService {
     /**
      * Call after the vehicle has come back (returned or cancelled). Resumes listings that were
      * paused by {@link #pauseOwnerListings}, unless the vehicle is still out. A carpool listing
-     * whose travel time has passed meanwhile becomes EXPIRED instead.
+     * whose travel time has passed meanwhile moves to its next trip if it repeats, else becomes EXPIRED.
      */
     public void resumeOwnerListings(Integer vehicleId) {
         if (findHold(vehicleId).isPresent()) {
@@ -144,9 +145,11 @@ public class VehicleAvailabilityService {
         LocalDateTime now = LocalDateTime.now();
         for (CarpoolListing listing : carpools) {
             listing.setPausedReason(null);
-            listing.setStatus(listing.getTravelDateTime() != null && listing.getTravelDateTime().isBefore(now)
-                    ? CarpoolListingStatus.EXPIRED
-                    : CarpoolListingStatus.ACTIVE);
+            boolean past = listing.getTravelDateTime() != null && listing.getTravelDateTime().isBefore(now);
+            // A repeating listing whose trip passed while paused moves on to its next trip instead of expiring.
+            listing.setStatus(!past || CarpoolRecurrence.rollForward(listing, now)
+                    ? CarpoolListingStatus.ACTIVE
+                    : CarpoolListingStatus.EXPIRED);
         }
         carpoolListingRepository.saveAll(carpools);
 

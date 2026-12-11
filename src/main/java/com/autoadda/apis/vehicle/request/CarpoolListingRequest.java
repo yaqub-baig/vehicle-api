@@ -14,6 +14,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -39,6 +40,9 @@ public class CarpoolListingRequest {
 
     // Optional — only relevant when tripDirection == ROUND_TRIP.
     private LocalDateTime returnDateTime;
+
+    // Optional, DAILY/WEEKLY/MONTHLY only — last date a trip may fall on. null = repeats until cancelled.
+    private LocalDate recurrenceEndDate;
 
     @NotNull(message = "Budget is required")
     @DecimalMin(value = "0.0", inclusive = false, message = "Budget must be greater than zero")

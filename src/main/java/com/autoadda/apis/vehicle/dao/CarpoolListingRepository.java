@@ -36,6 +36,13 @@ public interface CarpoolListingRepository extends JpaRepository<CarpoolListing, 
     List<CarpoolListing> findByStatusAndTravelDateTimeBeforeAndIsDeletedFalse(
             CarpoolListingStatus status, LocalDateTime cutoff);
 
+    /** Fully booked (auto-COMPLETED) repeating listings whose current trip has passed and that may still repeat. */
+    @Query("SELECT l FROM CarpoolListing l WHERE l.status = 'COMPLETED' AND l.isDeleted = false " +
+           "AND l.frequency <> 'ONE_TIME' AND l.availableSeats = 0 AND l.travelDateTime < :now " +
+           "AND (l.recurrenceEndDate IS NULL OR l.recurrenceEndDate >= :today)")
+    List<CarpoolListing> findFullRecurringListingsDue(@Param("now") LocalDateTime now,
+                                                      @Param("today") java.time.LocalDate today);
+
     @Query("SELECT l FROM CarpoolListing l WHERE l.type = :type AND l.status = :status AND l.isDeleted = false " +
            "AND l.discoverable = true " +
            "ORDER BY " +

@@ -160,4 +160,19 @@ class VehicleAvailabilityServiceTest {
         service.resumeOwnerListings(VEHICLE_ID);
         verifyNoInteractions(rentalListingRepository, carpoolListingRepository);
     }
+
+    @Test
+    void resumeRollsRepeatingCarpoolToNextTripInsteadOfExpiring() {
+        LocalDateTime yesterday8am = LocalDateTime.now().minusDays(1).withHour(8).withMinute(0).withSecond(0).withNano(0);
+        CarpoolListing daily = CarpoolListing.builder().status(CarpoolListingStatus.PAUSED).pausedReason("x")
+                .frequency(com.autoadda.apis.vehicle.enums.CarpoolFrequency.DAILY).travelDateTime(yesterday8am).build();
+        when(carpoolListingRepository.findByVehicleDetails_IdAndStatusAndPausedReasonIsNotNullAndIsDeletedFalse(
+                VEHICLE_ID, CarpoolListingStatus.PAUSED)).thenReturn(List.of(daily));
+
+        service.resumeOwnerListings(VEHICLE_ID);
+
+        assertEquals(CarpoolListingStatus.ACTIVE, daily.getStatus());
+        assertTrue(daily.getTravelDateTime().isAfter(LocalDateTime.now()));
+        assertEquals(8, daily.getTravelDateTime().getHour());
+    }
 }

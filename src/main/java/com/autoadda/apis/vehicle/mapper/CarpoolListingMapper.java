@@ -58,6 +58,7 @@ public class CarpoolListingMapper {
                 .destinationAddress(toAddress(request.getDestinationAddress()))
                 .travelDateTime(request.getTravelDateTime())
                 .returnDateTime(request.getReturnDateTime())
+                .recurrenceEndDate(request.getRecurrenceEndDate())
                 .budget(request.getBudget())
                 .availableSeats(request.getAvailableSeats())
                 .carDescription(request.getCarDescription())
@@ -80,6 +81,7 @@ public class CarpoolListingMapper {
         entity.setDestinationAddress(toAddress(request.getDestinationAddress()));
         entity.setTravelDateTime(request.getTravelDateTime());
         entity.setReturnDateTime(request.getReturnDateTime());
+        entity.setRecurrenceEndDate(request.getRecurrenceEndDate());
         entity.setBudget(request.getBudget());
         entity.setAvailableSeats(request.getAvailableSeats());
         entity.setCarDescription(request.getCarDescription());
@@ -141,6 +143,7 @@ public class CarpoolListingMapper {
                 .destinationAddress(toAddressResponse(entity.getDestinationAddress()))
                 .travelDateTime(entity.getTravelDateTime())
                 .returnDateTime(entity.getReturnDateTime())
+                .recurrenceEndDate(entity.getRecurrenceEndDate())
                 .budget(entity.getBudget())
                 .availableSeats(entity.getAvailableSeats())
                 .carDescription(entity.getCarDescription())

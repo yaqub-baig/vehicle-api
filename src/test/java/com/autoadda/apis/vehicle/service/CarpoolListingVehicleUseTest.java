@@ -117,4 +117,18 @@ class CarpoolListingVehicleUseTest {
 
         assertEquals("400", service.completeListing(5L, OWNER_ID).getCode());
     }
+
+    @Test
+    void recurrenceEndDateBeforeFirstTripIsRejected() {
+        CarpoolListingRequest req = offer();
+        req.setVehicleDetailsId(null);
+        req.setFrequency(com.autoadda.apis.vehicle.enums.CarpoolFrequency.DAILY);
+        req.setRecurrenceEndDate(req.getTravelDateTime().toLocalDate().minusDays(1));
+
+        GenericResponse res = service.createListing(req, OWNER_ID);
+
+        assertEquals("400", res.getCode());
+        assertEquals("Recurrence end date can't be before the first trip date", res.getMessage());
+        verify(listingRepository, never()).save(any());
+    }
 }
