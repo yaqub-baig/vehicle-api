@@ -15,6 +15,7 @@ import lombok.Setter;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -73,6 +74,10 @@ public class CarpoolListing {
     // Optional — only set when tripDirection == ROUND_TRIP.
     @Column(name = "return_date_time")
     private LocalDateTime returnDateTime;
+
+    // Optional, repeating listings only — last date a trip may fall on. null = repeats until cancelled.
+    @Column(name = "recurrence_end_date")
+    private LocalDate recurrenceEndDate;
 
     // OFFER -> asking price per seat. SEEKER -> max amount willing to pay per seat.
     @Column(nullable = false, precision = 10, scale = 2)
