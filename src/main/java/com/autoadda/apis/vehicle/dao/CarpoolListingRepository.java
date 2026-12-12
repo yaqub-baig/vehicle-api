@@ -43,6 +43,15 @@ public interface CarpoolListingRepository extends JpaRepository<CarpoolListing, 
     List<CarpoolListing> findFullRecurringListingsDue(@Param("now") LocalDateTime now,
                                                       @Param("today") java.time.LocalDate today);
 
+    /**
+     * Repeating listings left EXPIRED although their series has not ended — expired by the sweep
+     * before roll-forward existed. Nothing expires such a listing any more, so these can be revived.
+     */
+    @Query("SELECT l FROM CarpoolListing l WHERE l.status = 'EXPIRED' AND l.isDeleted = false " +
+           "AND l.frequency <> 'ONE_TIME' AND l.travelDateTime IS NOT NULL " +
+           "AND (l.recurrenceEndDate IS NULL OR l.recurrenceEndDate >= :today)")
+    List<CarpoolListing> findExpiredRecurringListingsToRevive(@Param("today") java.time.LocalDate today);
+
     @Query("SELECT l FROM CarpoolListing l WHERE l.type = :type AND l.status = :status AND l.isDeleted = false " +
            "AND l.discoverable = true " +
            "ORDER BY " +

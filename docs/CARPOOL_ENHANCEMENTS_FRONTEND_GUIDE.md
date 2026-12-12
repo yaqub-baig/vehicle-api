@@ -206,6 +206,11 @@ A repeating listing is **one listing that moves forward** to its next trip. It d
 - `ONE_TIME` listings work as before: they expire once `travelDateTime` passes.
 - A repeating listing that was paused while its vehicle was lent or rented out also moves on to its next trip
   when it resumes, instead of expiring.
+- Repeating listings that were expired before this change (for example a `DAILY` offer showing `EXPIRED` with
+  an old `travelDateTime`) come back on their own at the next sweep. They move to their next trip and become
+  `ACTIVE`, or `PAUSED` with a `pausedReason` if the vehicle is currently lent or rented out. A repeating
+  listing whose `recurrenceEndDate` has passed stays `EXPIRED`. No frontend change is needed: refetch
+  `my-listings` and the status updates.
 
 ```
 DAILY offer, travelDateTime 12 Dec 08:00, recurrenceEndDate 14 Dec
