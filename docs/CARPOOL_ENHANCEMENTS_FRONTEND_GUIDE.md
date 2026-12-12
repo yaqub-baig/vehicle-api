@@ -14,6 +14,8 @@ This guide covers four new features added to the existing carpool flow. Read it 
 
 **Breaking changes:** None. All new fields are optional on creation and default gracefully. Existing listings continue to work.
 
+**Ratings:** riders and drivers rate each other after a shared ride, and listing cards show `posterRating` / `posterRatingCount`. See `CARPOOL_RATINGS_FRONTEND_GUIDE.md`.
+
 ---
 
 ## New Enum Reference

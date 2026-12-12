@@ -48,6 +48,10 @@ public class CarpoolConnection {
     @Column(name = "responded_at")
     private LocalDateTime respondedAt;
 
+    /** The offer's next trip when the connection was accepted: ratings open once this has passed. */
+    @Column(name = "first_trip_at")
+    private LocalDateTime firstTripAt;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 

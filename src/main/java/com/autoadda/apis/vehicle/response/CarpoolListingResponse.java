@@ -27,6 +27,10 @@ public class CarpoolListingResponse {
     private Long id;
     private Integer userId;
     private String posterName;
+    // Poster's carpool rating in the role this listing puts them in: DRIVER on OFFER cards,
+    // PASSENGER on SEEKER cards. posterRating is null when they have no ratings yet.
+    private Double posterRating;
+    private Long posterRatingCount;
     private CarpoolListingType type;
     private AddressResponse originAddress;
     private AddressResponse destinationAddress;

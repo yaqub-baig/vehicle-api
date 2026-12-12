@@ -3,6 +3,7 @@ package com.autoadda.apis.vehicle.service.impl;
 import com.autoadda.apis.vehicle.clients.AuthClient;
 import com.autoadda.apis.vehicle.entity.CarpoolConnection;
 import com.autoadda.apis.vehicle.entity.CarpoolListing;
+import com.autoadda.apis.vehicle.entity.CarpoolRating;
 import com.autoadda.apis.vehicle.request.EmailRequest;
 import com.autoadda.apis.vehicle.request.SendNotificationRequest;
 import com.autoadda.apis.vehicle.request.SmsRequest;
@@ -23,6 +24,31 @@ public class CarpoolNotificationService {
     private static final String CUSTOMER = "CUSTOMER";
 
     private final AuthClient authClient;
+
+    /** Web push to the person who was rated, if their preferences allow service updates. */
+    @Async
+    public void sendRatingReceivedNotification(CarpoolRating rating) {
+        try {
+            UserResponse rater = authClient.getUser(rating.getRaterUserId());
+            ResponseEntity<CommunicationPreference> prefsResponse =
+                    authClient.getPreferencesByCustomerId1(rating.getRatedUserId());
+            CommunicationPreference prefs = prefsResponse != null ? prefsResponse.getBody() : null;
+
+            if (prefs == null || Boolean.TRUE.equals(prefs.getWebpushOnServiceUpdates())) {
+                String raterName = rater != null && rater.getName() != null ? rater.getName() : "Someone";
+                authClient.sendNotification(new SendNotificationRequest(
+                        String.valueOf(rating.getRatedUserId()),
+                        CUSTOMER,
+                        "New carpool rating",
+                        String.format("%s rated your ride ★%d", raterName, rating.getRating()),
+                        CARPOOL_CONNECTIONS + rating.getConnectionId()
+                ));
+            }
+        } catch (Exception e) {
+            log.error("Failed to send rating notification for carpool rating {}: {}",
+                    rating.getId(), e.getMessage(), e);
+        }
+    }
 
     @Async
     public void sendConnectionRequestNotification(CarpoolConnection connection, CarpoolListing requesterListing,
