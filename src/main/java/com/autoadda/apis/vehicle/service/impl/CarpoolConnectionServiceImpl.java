@@ -198,16 +198,20 @@ public class CarpoolConnectionServiceImpl implements CarpoolConnectionService {
                     .build();
         }
 
+        CarpoolListing requesterListing = listingRepository.findById(connection.getRequesterListingId()).orElse(null);
+        CarpoolListing targetListing = listingRepository.findById(connection.getTargetListingId()).orElse(null);
+        CarpoolListing offerListing = resolveOfferListing(requesterListing, targetListing);
+
         connection.setStatus(CarpoolConnectionStatus.ACCEPTED);
         connection.setRespondedAt(LocalDateTime.now());
+        // Ratings open once this trip has passed (repeating offers roll travelDateTime forward afterwards).
+        if (offerListing != null) {
+            connection.setFirstTripAt(offerListing.getTravelDateTime());
+        }
         CarpoolConnection savedConnection = connectionRepository.save(connection);
 
         log.info("Carpool connection {} accepted by user {}", connectionId, userId);
 
-        CarpoolListing requesterListing = listingRepository.findById(connection.getRequesterListingId()).orElse(null);
-        CarpoolListing targetListing = listingRepository.findById(connection.getTargetListingId()).orElse(null);
-
-        CarpoolListing offerListing = resolveOfferListing(requesterListing, targetListing);
         if (offerListing != null && offerListing.getAvailableSeats() != null) {
             int remaining = Math.max(0, offerListing.getAvailableSeats() - savedConnection.getSeatsRequested());
             offerListing.setAvailableSeats(remaining);

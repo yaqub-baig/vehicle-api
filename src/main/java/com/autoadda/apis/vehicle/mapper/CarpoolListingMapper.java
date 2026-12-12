@@ -1,6 +1,7 @@
 package com.autoadda.apis.vehicle.mapper;
 
 import com.autoadda.apis.vehicle.clients.AuthClient;
+import com.autoadda.apis.vehicle.dao.CarpoolRatingRepository;
 import com.autoadda.apis.vehicle.dao.CountryRepository;
 import com.autoadda.apis.vehicle.dao.MediaFileRepository;
 import com.autoadda.apis.vehicle.dao.StateTerritoryRepository;
@@ -14,6 +15,8 @@ import com.autoadda.apis.vehicle.entity.Street;
 import com.autoadda.apis.vehicle.entity.VehicleDetails;
 import com.autoadda.apis.vehicle.enums.CarpoolFrequency;
 import com.autoadda.apis.vehicle.enums.CarpoolListingStatus;
+import com.autoadda.apis.vehicle.enums.CarpoolListingType;
+import com.autoadda.apis.vehicle.enums.CarpoolRatingRole;
 import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
 import com.autoadda.apis.vehicle.exception.ResourceNotFoundException;
 import com.autoadda.apis.vehicle.request.AddressRequest;
@@ -28,8 +31,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Component
@@ -38,6 +43,7 @@ import java.util.Set;
 public class CarpoolListingMapper {
 
     private final AuthClient authClient;
+    private final CarpoolRatingRepository ratingRepository;
     private final CountryRepository countryRepository;
     private final StateTerritoryRepository stateTerritoryRepository;
     private final TerritoryAreaRepository territoryAreaRepository;
@@ -134,6 +140,42 @@ public class CarpoolListingMapper {
         if (entity == null) {
             return null;
         }
+        return buildResponse(entity, loadRatingStats(List.of(entity)));
+    }
+
+    /** Key for a user's rating stats in one role. */
+    private record RatingKey(Integer userId, CarpoolRatingRole role) {}
+
+    private record RatingStats(Double average, Long count) {}
+
+    /** One query for the rating stats of every poster in the list. Failures leave ratings out, never the listing. */
+    private Map<RatingKey, RatingStats> loadRatingStats(List<CarpoolListing> listings) {
+        Set<Integer> userIds = new HashSet<>();
+        for (CarpoolListing l : listings) {
+            if (l != null && l.getUserId() != null) {
+                userIds.add(l.getUserId());
+            }
+        }
+        Map<RatingKey, RatingStats> stats = new HashMap<>();
+        if (userIds.isEmpty()) {
+            return stats;
+        }
+        try {
+            for (CarpoolRatingRepository.RatingStatsView v : ratingRepository.findStatsByRatedUserIds(userIds)) {
+                stats.put(new RatingKey(v.getRatedUserId(), v.getRatedRole()), new RatingStats(v.getAverage(), v.getTotal()));
+            }
+        } catch (Exception e) {
+            log.warn("Failed to load carpool rating stats for users {}: {}", userIds, e.getMessage());
+        }
+        return stats;
+    }
+
+    private static CarpoolRatingRole posterRole(CarpoolListing listing) {
+        return listing.getType() == CarpoolListingType.OFFER ? CarpoolRatingRole.DRIVER : CarpoolRatingRole.PASSENGER;
+    }
+
+    private CarpoolListingResponse buildResponse(CarpoolListing entity, Map<RatingKey, RatingStats> ratingStats) {
+        RatingStats rating = ratingStats.get(new RatingKey(entity.getUserId(), posterRole(entity)));
 
         CarpoolListingResponse.CarpoolListingResponseBuilder builder = CarpoolListingResponse.builder()
                 .id(entity.getId())
@@ -160,7 +202,10 @@ public class CarpoolListingMapper {
                 .nationality(entity.getNationality())
                 .languagesSpoken(entity.getLanguagesSpoken())
                 .createdAt(entity.getCreatedAt())
-                .updatedAt(entity.getUpdatedAt());
+                .updatedAt(entity.getUpdatedAt())
+                .posterRating(rating != null && rating.average() != null
+                        ? Math.round(rating.average() * 10) / 10.0 : null)
+                .posterRatingCount(rating != null && rating.count() != null ? rating.count() : 0L);
 
         try {
             UserResponse poster = authClient.getUser(entity.getUserId());
@@ -178,7 +223,10 @@ public class CarpoolListingMapper {
         if (entities == null) {
             return List.of();
         }
-        return entities.stream().map(this::toResponse).toList();
+        Map<RatingKey, RatingStats> ratingStats = loadRatingStats(entities);
+        return entities.stream()
+                .map(e -> e == null ? null : buildResponse(e, ratingStats))
+                .toList();
     }
 
     private CarpoolVehicleResponse toVehicleResponse(VehicleDetails vehicle) {
