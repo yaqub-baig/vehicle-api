@@ -18,4 +18,7 @@ public interface CarpoolConnectionService {
     GenericResponse getConnectionById(Long connectionId, Integer userId);
 
     GenericResponse getMyConnections(Integer userId, CarpoolConnectionStatus statusFilter);
+
+    /** Connections on one listing (either side), for the listing's owner only. */
+    GenericResponse getConnectionsForListing(Long listingId, Integer userId, CarpoolConnectionStatus statusFilter);
 }

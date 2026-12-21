@@ -1,5 +1,6 @@
 package com.autoadda.apis.vehicle.controller;
 
+import com.autoadda.apis.vehicle.enums.CarpoolConnectionStatus;
 import com.autoadda.apis.vehicle.enums.CarpoolFrequency;
 import com.autoadda.apis.vehicle.enums.CarpoolListingType;
 import com.autoadda.apis.vehicle.enums.CarpoolTripDirection;
@@ -7,6 +8,7 @@ import com.autoadda.apis.vehicle.enums.DriverGender;
 import com.autoadda.apis.vehicle.enums.LanguageSpoken;
 import com.autoadda.apis.vehicle.request.CarpoolListingRequest;
 import com.autoadda.apis.vehicle.response.GenericResponse;
+import com.autoadda.apis.vehicle.service.CarpoolConnectionService;
 import com.autoadda.apis.vehicle.service.CarpoolListingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,7 @@ import java.util.List;
 public class CarpoolListingController {
 
     private final CarpoolListingService listingService;
+    private final CarpoolConnectionService connectionService;
 
     @PostMapping
     public GenericResponse createListing(
@@ -62,6 +65,18 @@ public class CarpoolListingController {
             @RequestHeader("X-Auto-Adda-Id") String userId,
             @RequestParam(required = false) CarpoolListingType type) {
         return listingService.getMyListings(Integer.parseInt(userId), type);
+    }
+
+    /**
+     * Connections on this listing (as requester or target side), for the listing's owner.
+     * GET /carpool-listings/{id}/connections?status=ACCEPTED
+     */
+    @GetMapping("/{id}/connections")
+    public GenericResponse getListingConnections(
+            @PathVariable Long id,
+            @RequestHeader("X-Auto-Adda-Id") String userId,
+            @RequestParam(required = false) CarpoolConnectionStatus status) {
+        return connectionService.getConnectionsForListing(id, Integer.parseInt(userId), status);
     }
 
     @GetMapping("/{id}/matches")

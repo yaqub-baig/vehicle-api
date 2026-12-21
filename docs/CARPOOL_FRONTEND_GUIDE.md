@@ -183,6 +183,15 @@ export const getConnectionById = async (userId, connectionId) => {
   return response.json();
 };
 
+// Connections on one of my listings (e.g. the active passengers on my offer).
+export const getListingConnections = async (userId, listingId, status = null) => {
+  const query = status ? `?status=${status}` : '';
+  const response = await fetch(`${LISTINGS_URL}/${listingId}/connections${query}`, {
+    headers: getHeaders(userId)
+  });
+  return response.json();
+};
+
 export const getMyConnections = async (userId, status = null) => {
   const query = status ? `?status=${status}` : '';
   const response = await fetch(`${CONNECTIONS_URL}/my-connections${query}`, {
@@ -218,6 +227,7 @@ Used to populate cascading dropdowns when a user is entering a pickup/drop addre
 | GET | `/{id}` | none | public read |
 | GET | `/my-listings?type=` | required | `type` optional |
 | GET | `/{id}/matches` | required, must own listing | compatible opposite-type listings (same territory area both ends) |
+| GET | `/{id}/connections?status=` | required, must own listing | this listing's connections, whichever side started them; `status` optional (e.g. `ACCEPTED` = active passengers/driver). 403 if not the owner, 404 if the listing doesn't exist |
 | GET | `/browse?type=&originTerritoryAreaId=&destinationTerritoryAreaId=` | none | public browse |
 
 ### Connections — `/carpool-connections`
