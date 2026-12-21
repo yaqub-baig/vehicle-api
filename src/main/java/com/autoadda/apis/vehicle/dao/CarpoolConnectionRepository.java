@@ -24,6 +24,15 @@ public interface CarpoolConnectionRepository extends JpaRepository<CarpoolConnec
     List<CarpoolConnection> findAllForUserAndStatus(@Param("userId") Integer userId,
                                                       @Param("status") CarpoolConnectionStatus status);
 
+    @Query("SELECT c FROM CarpoolConnection c WHERE (c.requesterListingId = :listingId OR c.targetListingId = :listingId) " +
+           "AND c.isDeleted = false ORDER BY c.createdAt DESC")
+    List<CarpoolConnection> findAllForListing(@Param("listingId") Long listingId);
+
+    @Query("SELECT c FROM CarpoolConnection c WHERE (c.requesterListingId = :listingId OR c.targetListingId = :listingId) " +
+           "AND c.status = :status AND c.isDeleted = false ORDER BY c.createdAt DESC")
+    List<CarpoolConnection> findAllForListingAndStatus(@Param("listingId") Long listingId,
+                                                         @Param("status") CarpoolConnectionStatus status);
+
     boolean existsByRequesterUserIdAndTargetListingIdAndStatusInAndIsDeletedFalse(
             Integer requesterUserId, Long targetListingId, List<CarpoolConnectionStatus> statuses);
 

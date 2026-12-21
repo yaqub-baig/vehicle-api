@@ -380,6 +380,32 @@ public class CarpoolConnectionServiceImpl implements CarpoolConnectionService {
                 .build();
     }
 
+    @Override
+    public GenericResponse getConnectionsForListing(Long listingId, Integer userId, CarpoolConnectionStatus statusFilter) {
+        Optional<CarpoolListing> listingOpt = listingRepository.findByIdAndIsDeletedFalse(listingId);
+        if (listingOpt.isEmpty()) {
+            return GenericResponse.builder().status(ERROR).code("404").message("Carpool listing not found").build();
+        }
+        if (!listingOpt.get().getUserId().equals(userId)) {
+            return GenericResponse.builder()
+                    .status(ERROR)
+                    .code("403")
+                    .message("Only the owner of this listing can see its connections")
+                    .build();
+        }
+
+        List<CarpoolConnection> connections = statusFilter != null
+                ? connectionRepository.findAllForListingAndStatus(listingId, statusFilter)
+                : connectionRepository.findAllForListing(listingId);
+
+        return GenericResponse.builder()
+                .status(SUCCESS)
+                .code("200")
+                .message("Connections retrieved successfully")
+                .body(connections.stream().map(this::mapConnection).toList())
+                .build();
+    }
+
     private boolean listingsAreCompatible(CarpoolListing requesterListing, CarpoolListing targetListing) {
         CarpoolListing offerListing = requesterListing.getType() == CarpoolListingType.OFFER
                 ? requesterListing : targetListing;
