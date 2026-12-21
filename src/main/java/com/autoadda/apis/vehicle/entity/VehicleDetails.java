@@ -4,11 +4,14 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.autoadda.apis.vehicle.util.PolicyTypeEnum;
 import com.autoadda.apis.vehicle.util.VehicleTypeCategoryEnum;
 import lombok.*;
+import org.hibernate.annotations.BatchSize;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "vehicle_details")
@@ -116,6 +119,17 @@ public class VehicleDetails {
     private VehicleRegistration registration;
 
     private boolean isDeleted ;
+
+    /** Ticked checklist codes (see VehicleFeatureOption). Stored as VARCHAR codes, never a DB ENUM. */
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "vehicle_feature", joinColumns = @JoinColumn(name = "vehicle_id"))
+    @Column(name = "feature_code", length = 50)
+    @BatchSize(size = 50)
+    @Builder.Default
+    private Set<String> features = new HashSet<>();
+
+    @Column(name = "modification_notes", length = 500)
+    private String modificationNotes;
 
     @PrePersist
     protected void onCreate() {

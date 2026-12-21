@@ -5,6 +5,7 @@ import com.autoadda.apis.vehicle.request.VehicleTelemetryUpdateRequest;
 import com.autoadda.apis.vehicle.response.GenericResponse;
 import com.autoadda.apis.vehicle.response.VehicleDetailResponse;
 import com.autoadda.apis.vehicle.service.VehicleService;
+import com.autoadda.apis.vehicle.util.VehicleFeatures;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -27,6 +28,17 @@ public class VehicleController {
     public GenericResponse getVehicleDetails(
             @RequestHeader(value = "X-Auto-Adda-Id") String autoAddaId) {
         return vehicleService.getVehicleDetails ( autoAddaId );
+    }
+
+    /** The Interior / Exterior / Features / Modified checklist the app renders when adding or editing a vehicle. */
+    @GetMapping("/feature-options")
+    public GenericResponse getFeatureOptions() {
+        return GenericResponse.builder()
+                .body(VehicleFeatures.catalogue())
+                .code("200")
+                .message("success")
+                .status("success")
+                .build();
     }
 
     @GetMapping("/{vehicleId}")

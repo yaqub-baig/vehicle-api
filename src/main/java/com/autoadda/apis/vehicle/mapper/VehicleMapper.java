@@ -1,5 +1,8 @@
 package com.autoadda.apis.vehicle.mapper;
 
+import com.autoadda.apis.vehicle.util.VehicleFeatures;
+import java.util.HashSet;
+import java.util.Set;
 import com.autoadda.apis.vehicle.clients.AuthClient;
 import com.autoadda.apis.vehicle.clients.PartClient;
 import com.autoadda.apis.vehicle.entity.VehicleDetails;
@@ -44,6 +47,8 @@ public class VehicleMapper {
         vehicleDetails.setBrandRequestReferenceId(request.getBrandRequestReferenceId() != null && !request.getBrandRequestReferenceId().isBlank() ? request.getBrandRequestReferenceId() : null);
         vehicleDetails.setVehicleColor(request.getVehicleColor());
         vehicleDetails.setNumOfPassenger(request.getNumOfPassenger());
+        vehicleDetails.setFeatures(VehicleFeatures.validateCodes(request.getFeatures()));
+        vehicleDetails.setModificationNotes(VehicleFeatures.validateNotes(request.getModificationNotes()));
         // PolicyTypeEnum validation and exception handling
         vehicleDetails.setPolicyType(
                 Optional.ofNullable(request.getPolicyType())
@@ -107,6 +112,9 @@ public class VehicleMapper {
         response.setIsForSale(vehicleDetails.getIsForSale());
         response.setNumOfPassenger(vehicleDetails.getNumOfPassenger());
         response.setBrandRequestReferenceId(vehicleDetails.getBrandRequestReferenceId());
+        response.setFeatures(VehicleFeatures.toResponse(vehicleDetails.getFeatures()));
+        response.setModificationNotes(vehicleDetails.getModificationNotes());
+        response.setIsModified(VehicleFeatures.isModified(vehicleDetails.getFeatures(), vehicleDetails.getModificationNotes()));
     }
 
     private void mapMediaFiles(VehicleDetails vehicleDetails, VehicleDetailResponse response) {
@@ -192,6 +200,17 @@ public class VehicleMapper {
         }
         if (request.getVehicleType() != null) {
             vehicleDetails.setVehicleType(request.getVehicleType());
+        }
+        if (request.getFeatures() != null) {
+            Set<String> validated = VehicleFeatures.validateCodes(request.getFeatures());
+            if (vehicleDetails.getFeatures() == null) {
+                vehicleDetails.setFeatures(new HashSet<>());
+            }
+            vehicleDetails.getFeatures().clear();
+            vehicleDetails.getFeatures().addAll(validated);
+        }
+        if (request.getModificationNotes() != null) {
+            vehicleDetails.setModificationNotes(VehicleFeatures.validateNotes(request.getModificationNotes()));
         }
     }
 }

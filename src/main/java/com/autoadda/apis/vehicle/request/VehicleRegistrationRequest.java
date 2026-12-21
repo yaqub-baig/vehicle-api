@@ -45,5 +45,9 @@ public class VehicleRegistrationRequest {
     private Long mulkiaImageBack;
     private List<Long> vehicleImages;
     private Long mainImageId;
+    /** Checklist codes from GET /vehicles/feature-options. null = leave unchanged, [] = clear. */
+    private List<String> features;
+    /** Free text describing modifications. null = leave unchanged, "" = clear. */
+    private String modificationNotes;
 
 }

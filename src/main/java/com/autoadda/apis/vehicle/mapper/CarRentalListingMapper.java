@@ -1,5 +1,6 @@
 package com.autoadda.apis.vehicle.mapper;
 
+import com.autoadda.apis.vehicle.util.VehicleFeatures;
 import com.autoadda.apis.vehicle.entity.CarRentalListing;
 import com.autoadda.apis.vehicle.entity.MediaFile;
 import com.autoadda.apis.vehicle.entity.VehicleDetails;
@@ -64,7 +65,9 @@ public class CarRentalListingMapper {
             builder.vehicleBrand(vehicle.getBrand())
                     .vehicleModel(vehicle.getModel())
                     .vehicleYear(vehicle.getYear())
-                    .vehicleNickName(vehicle.getNickName());
+                    .vehicleNickName(vehicle.getNickName())
+                    .vehicleFeatures(VehicleFeatures.toResponse(vehicle.getFeatures()))
+                    .vehicleIsModified(VehicleFeatures.isModified(vehicle.getFeatures(), vehicle.getModificationNotes()));
 
             List<MediaFile> vehicleImages = vehicle.getVehicleImages();
             builder.vehicleImages(vehicleImages)
