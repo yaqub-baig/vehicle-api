@@ -45,5 +45,8 @@ public class VehicleDetailResponse {
     private Long companyId;
     private CompanyResponse companyResponse;
 	private Boolean isForSale;
+	private VehicleFeaturesResponse features;
+	private String modificationNotes;
+	private Boolean isModified;
 
 }

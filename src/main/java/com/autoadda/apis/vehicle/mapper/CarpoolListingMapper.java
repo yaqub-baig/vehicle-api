@@ -1,5 +1,6 @@
 package com.autoadda.apis.vehicle.mapper;
 
+import com.autoadda.apis.vehicle.util.VehicleFeatures;
 import com.autoadda.apis.vehicle.clients.AuthClient;
 import com.autoadda.apis.vehicle.dao.CarpoolRatingRepository;
 import com.autoadda.apis.vehicle.dao.CountryRepository;
@@ -239,6 +240,8 @@ public class CarpoolListingMapper {
                 .vehicleColor(vehicle.getVehicleColor())
                 .nickName(vehicle.getNickName())
                 .mainImageId(vehicle.getMainImageId())
+                .features(VehicleFeatures.toResponse(vehicle.getFeatures()))
+                .isModified(VehicleFeatures.isModified(vehicle.getFeatures(), vehicle.getModificationNotes()))
                 .build();
     }
 

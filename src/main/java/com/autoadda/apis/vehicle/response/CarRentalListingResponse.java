@@ -38,6 +38,8 @@ public class CarRentalListingResponse {
     private String vehicleModel;
     private String vehicleYear;
     private String vehicleNickName;
+    private VehicleFeaturesResponse vehicleFeatures;
+    private Boolean vehicleIsModified;
 
     // Photos of the car, pulled from the linked VehicleDetails.
     private List<MediaFile> vehicleImages;

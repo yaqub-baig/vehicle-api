@@ -17,4 +17,6 @@ public class CarpoolVehicleResponse {
     private String vehicleColor;
     private String nickName;
     private Long mainImageId;
+    private VehicleFeaturesResponse features;
+    private Boolean isModified;
 }
