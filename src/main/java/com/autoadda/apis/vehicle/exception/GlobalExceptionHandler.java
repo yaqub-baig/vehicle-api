@@ -123,8 +123,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(UnauthorizedAccessException.class)
     public ResponseEntity<GenericResponse> handleUnauthorized(UnauthorizedAccessException ex) {
-        log.warn ( "Unauthorized access", ex );
-        return buildResponse (  HttpStatus.UNAUTHORIZED, ErrorMessage.ERROR_UNAUTHORIZED );
+        log.warn ( "Unauthorized access: {}", ex.getMessage ( ) );
+        // Return the reason the check gave (e.g. "Only the company owner can perform this action");
+        // fall back to the generic text only when the exception carries none.
+        String message = ex.getMessage ( ) == null || ex.getMessage ( ).isBlank ( )
+                ? ErrorMessage.ERROR_UNAUTHORIZED : ex.getMessage ( );
+        return buildResponse (  HttpStatus.UNAUTHORIZED, message );
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
