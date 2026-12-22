@@ -276,7 +276,7 @@ async function removeCompanyDriver(companyId, userId, driverUserId) {
 | Scenario | `status` | `code` | `message` |
 |----------|----------|--------|-----------|
 | Company does not exist | failed | 404 | Company not found |
-| Caller is not the company owner | failed | 401 | Unauthorized |
+| Caller is not the company owner | failed | 401 | Only the company owner can manage drivers |
 | `driverUserId` missing from request body | failed | 400 | Validation error naming the field |
 | Driver user ID does not resolve to a real user | error | 404 | Driver not found |
 | Driver is already active on the roster | error | 400 | This user is already a driver for this company |

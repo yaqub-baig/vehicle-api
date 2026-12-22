@@ -337,11 +337,9 @@ Errors come back with **HTTP 200**; check `status` and `code`. There are two sha
 
 So treat any `status` other than `"success"` as an error.
 
-> **Owner and showroom-type checks don't return a specific message.** The handler replaces
-> the text with a generic one, so "not the owner" and "not a NEW_CAR_SHOWROOM" look the same
-> to the app: `code: "401"`, `status: "failed"`, message *"Authentication is required and has
-> failed or has not yet been provided."* Show your own text, e.g. "Only the showroom owner can
-> do this".
+> **Owner and showroom-type checks** return `code: "401"`, `status: "failed"` with a specific
+> message: *"Only the company owner can perform this action"* when the caller doesn't own the
+> company, *"This company is not a NEW_CAR_SHOWROOM"* when the company isn't a showroom.
 
 ### Offerings
 
@@ -349,7 +347,8 @@ So treat any `status` other than `"success"` as an error.
 |---|---|---|---|
 | Offering not found | error | 404 | Catalogue offering not found |
 | Company not found (create, or inbox by company) | failed | 404 | Company not found |
-| Caller isn't the company owner, or the company isn't a `NEW_CAR_SHOWROOM` | failed | 401 | Authentication is required and has failed or has not yet been provided. |
+| Caller isn't the company owner | failed | 401 | Only the company owner can perform this action |
+| Company isn't a `NEW_CAR_SHOWROOM` | failed | 401 | This company is not a NEW_CAR_SHOWROOM |
 | Invalid offering status value | failed | 400 | Invalid catalogue offering status: `<value>` |
 | Missing/invalid field on create **or update** | failed | 400 | Validation failed for one or more fields.: `brand: Brand is required` (one `field: message` per error, joined by `; `) |
 
@@ -389,7 +388,7 @@ All of these return `status: "error"` with `code: "400"`.
 | Non-buyer cancelling | error | 403 | Only the buyer can cancel this quote request |
 | Cancelling a quote that isn't PENDING | error | 400 | Only pending quote requests can be cancelled |
 | Non-participant reading a quote | error | 403 | You are not a participant in this quote request |
-| Non-owner reading an inbox (`/offering/{id}`, `/company/{id}`) | failed | 401 | Authentication is required and has failed or has not yet been provided. |
+| Non-owner reading an inbox (`/offering/{id}`, `/company/{id}`) | failed | 401 | Only the company owner can perform this action |
 | `offeringId` missing, or a message over 1000 characters | failed | 400 | Validation failed for one or more fields.: `offeringId: Offering id is required` / `message: Message must be at most 1000 characters` |
 | `responseMessage` over 1000 characters on accept | failed | 400 | Validation failed for one or more fields.: `responseMessage: Response message must be at most 1000 characters` |
 
