@@ -86,6 +86,11 @@ public class CatalogueOfferingController {
             @RequestParam(required = false) Integer fromYear,
             @RequestParam(required = false) Integer toYear,
             @RequestParam(required = false) Long companyId,
+            @RequestParam(required = false) String bodyType,
+            @RequestParam(required = false) String fuelType,
+            @RequestParam(required = false) String transmission,
+            @RequestParam(required = false) String regionalSpec,
+            @RequestParam(required = false) String stockStatus,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,
             @RequestParam(required = false) String sortBy,
@@ -98,6 +103,11 @@ public class CatalogueOfferingController {
                 .fromYear(fromYear)
                 .toYear(toYear)
                 .companyId(companyId)
+                .bodyType(bodyType)
+                .fuelType(fuelType)
+                .transmission(transmission)
+                .regionalSpec(regionalSpec)
+                .stockStatus(stockStatus)
                 .page(page)
                 .size(size)
                 .sortBy(sortBy)

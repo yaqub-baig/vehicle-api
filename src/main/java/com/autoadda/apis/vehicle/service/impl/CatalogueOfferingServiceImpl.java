@@ -1,5 +1,7 @@
 package com.autoadda.apis.vehicle.service.impl;
 
+import com.autoadda.apis.vehicle.enums.*;
+import com.autoadda.apis.vehicle.util.CatalogueOfferingSpecs;
 import com.autoadda.apis.vehicle.dao.CatalogueOfferingRepository;
 import com.autoadda.apis.vehicle.entity.CatalogueOffering;
 import com.autoadda.apis.vehicle.enums.CatalogueOfferingStatus;
@@ -135,10 +137,20 @@ public class CatalogueOfferingServiceImpl implements CatalogueOfferingService {
     public GenericResponse browse(CatalogueSearchCriteria criteria) {
         String sortBy;
         String sortDirection;
+        CatalogueBodyType bodyType;
+        CatalogueFuelType fuelType;
+        CatalogueTransmission transmission;
+        CatalogueRegionalSpec regionalSpec;
+        CatalogueStockStatus stockStatus;
         try {
             criteria.validateRanges();
             sortBy = criteria.getSortByOrDefault();
             sortDirection = criteria.getSortDirectionOrDefault();
+            bodyType = CatalogueOfferingSpecs.parseChoice(CatalogueBodyType.class, criteria.getBodyType(), "body type");
+            fuelType = CatalogueOfferingSpecs.parseChoice(CatalogueFuelType.class, criteria.getFuelType(), "fuel type");
+            transmission = CatalogueOfferingSpecs.parseChoice(CatalogueTransmission.class, criteria.getTransmission(), "transmission");
+            regionalSpec = CatalogueOfferingSpecs.parseChoice(CatalogueRegionalSpec.class, criteria.getRegionalSpec(), "regional spec");
+            stockStatus = CatalogueOfferingSpecs.parseChoice(CatalogueStockStatus.class, criteria.getStockStatus(), "stock status");
         } catch (InvalidInputException | IllegalArgumentException e) {
             return GenericResponse.builder().status(ERROR).code("400").message(e.getMessage()).build();
         }
@@ -156,6 +168,11 @@ public class CatalogueOfferingServiceImpl implements CatalogueOfferingService {
                 criteria.getMaxPrice(),
                 criteria.getFromYear(),
                 criteria.getToYear(),
+                bodyType,
+                fuelType,
+                transmission,
+                regionalSpec,
+                stockStatus,
                 pageRequest);
 
         List<CatalogueOfferingResponse> content = page.getContent().stream()

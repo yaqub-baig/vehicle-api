@@ -136,7 +136,45 @@ class CatalogueOfferingServiceTest {
 
         assertEquals("400", response.getCode());
         verify(offeringRepository, never())
-                .browseOfferings(any(), any(), any(), any(), any(), any(), any(), any());
+                .browseOfferings(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void browse_passesDetailFiltersAndHorsepowerSort() {
+        when(offeringRepository.browseOfferings(any(), any(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any(), any()))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(java.util.List.of()));
+        CatalogueSearchCriteria criteria = CatalogueSearchCriteria.builder()
+                .bodyType("suv").fuelType("Plug-in hybrid").transmission("AUTOMATIC")
+                .regionalSpec("gcc").stockStatus("IN_STOCK")
+                .sortBy("horsepower").sortDirection("DESC")
+                .build();
+
+        GenericResponse response = service.browse(criteria);
+
+        assertEquals("200", response.getCode());
+        org.mockito.ArgumentCaptor<org.springframework.data.domain.Pageable> page =
+                org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
+        verify(offeringRepository).browseOfferings(any(), any(), any(), any(), any(), any(), any(),
+                eq(com.autoadda.apis.vehicle.enums.CatalogueBodyType.SUV),
+                eq(com.autoadda.apis.vehicle.enums.CatalogueFuelType.PLUG_IN_HYBRID),
+                eq(com.autoadda.apis.vehicle.enums.CatalogueTransmission.AUTOMATIC),
+                eq(com.autoadda.apis.vehicle.enums.CatalogueRegionalSpec.GCC),
+                eq(com.autoadda.apis.vehicle.enums.CatalogueStockStatus.IN_STOCK),
+                page.capture());
+        assertEquals("horsepower: DESC", page.getValue().getSort().toString());
+    }
+
+    @Test
+    void browse_unknownBodyType_returns400WithAllowedValues() {
+        GenericResponse response = service.browse(CatalogueSearchCriteria.builder().bodyType("TRUCK").build());
+
+        assertEquals("400", response.getCode());
+        assertEquals("error", response.getStatus());
+        assertEquals("Invalid body type: TRUCK. Allowed: SEDAN, SUV, HATCHBACK, COUPE, CONVERTIBLE, PICKUP, VAN, WAGON",
+                response.getMessage());
+        verify(offeringRepository, never())
+                .browseOfferings(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
