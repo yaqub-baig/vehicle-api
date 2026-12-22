@@ -59,7 +59,31 @@ export const createOffering = async (userId, companyId, data) => {
       modelYear: data.modelYear,
       indicativePrice: data.indicativePrice,
       description: data.description || null,
-      imageIds: data.imageIds || []
+      imageIds: data.imageIds || [],
+      // Vehicle details: all optional, see "Vehicle details" below for allowed values.
+      bodyType: data.bodyType,               // 'SUV'
+      seats: data.seats,                     // 5
+      doors: data.doors,                     // 5
+      regionalSpec: data.regionalSpec,       // 'GCC'
+      condition: data.condition,             // 'NEW' (default) | 'DEMO'
+      fuelType: data.fuelType,               // 'PLUG_IN_HYBRID'
+      engineSizeLitres: data.engineSizeLitres, // 3.0
+      cylinders: data.cylinders,             // 6
+      horsepower: data.horsepower,           // 489
+      torqueNm: data.torqueNm,               // 700
+      transmission: data.transmission,       // 'AUTOMATIC'
+      drivetrain: data.drivetrain,           // 'AWD'
+      topSpeedKmh: data.topSpeedKmh,         // 250
+      acceleration0To100: data.acceleration0To100, // 4.8
+      fuelEconomyL100km: data.fuelEconomyL100km,   // 1.7
+      electricRangeKm: data.electricRangeKm, // 94
+      batteryKwh: data.batteryKwh,           // 25.7
+      exteriorColours: data.exteriorColours, // ['Carbon Black', 'Mineral White']
+      interiorColours: data.interiorColours, // ['Cognac leather']
+      features: data.features,               // ['PANORAMIC_ROOF', 'LEATHER_SEATS', 'CAMERA_360']
+      stockStatus: data.stockStatus,         // 'IN_STOCK'
+      deliveryWeeks: data.deliveryWeeks,     // 0
+      unitsAvailable: data.unitsAvailable    // 3
     })
   });
   return response.json();
@@ -68,6 +92,9 @@ export const createOffering = async (userId, companyId, data) => {
 // PUT needs the full form: brand, model, modelYear and indicativePrice are required here too.
 // imageIds: leave it out to keep the current photos, [] removes them all, a list replaces them.
 // status is optional ('ACTIVE' | 'INACTIVE' | 'ARCHIVED').
+// Vehicle details are different: a detail you leave out keeps its stored value (so send only
+// what changed, or the whole form, either works). For exteriorColours / interiorColours /
+// features: leave out = keep, [] = clear, a list = replace.
 export const updateOffering = async (userId, companyId, offeringId, data) => {
   const response = await fetch(`${API_BASE_URL}/companies/${companyId}/catalogue-offerings/${offeringId}`, {
     method: 'PUT',
@@ -100,8 +127,11 @@ export const getOfferingById = async (offeringId) => {
 // minPrice + maxPrice together (both > 0, min <= max), fromYear + toYear together (from <= to).
 // Sending only one side of a pair is a 400. For a "min only" filter, send a high max
 // (and for "max only", send a min such as 1).
+// bodyType / fuelType / transmission / regionalSpec / stockStatus: exact match on one value.
+// sortBy can also be 'horsepower'.
 export const browseOfferings = async ({
   brand, model, minPrice, maxPrice, fromYear, toYear, companyId,
+  bodyType, fuelType, transmission, regionalSpec, stockStatus,
   page = 0, size = 10, sortBy = 'createdAt', sortDirection = 'DESC'
 } = {}) => {
   const params = new URLSearchParams();
@@ -116,6 +146,11 @@ export const browseOfferings = async ({
     params.set('toYear', toYear);
   }
   if (companyId != null) params.set('companyId', companyId);
+  if (bodyType) params.set('bodyType', bodyType);
+  if (fuelType) params.set('fuelType', fuelType);
+  if (transmission) params.set('transmission', transmission);
+  if (regionalSpec) params.set('regionalSpec', regionalSpec);
+  if (stockStatus) params.set('stockStatus', stockStatus);
   params.set('page', page);
   params.set('size', size);
   params.set('sortBy', sortBy);
@@ -212,7 +247,60 @@ export const CatalogueQuoteRequestStatus = {
   REJECTED: 'REJECTED',
   CANCELLED: 'CANCELLED'
 };
+
+// Vehicle details (values are case-insensitive on input, always upper-case in responses)
+export const BodyType = ['SEDAN', 'SUV', 'HATCHBACK', 'COUPE', 'CONVERTIBLE', 'PICKUP', 'VAN', 'WAGON'];
+export const RegionalSpec = ['GCC', 'US', 'EUROPEAN', 'JAPANESE', 'OTHER'];
+export const OfferingCondition = ['NEW', 'DEMO'];
+export const FuelType = ['PETROL', 'DIESEL', 'HYBRID', 'PLUG_IN_HYBRID', 'ELECTRIC'];
+export const Transmission = ['AUTOMATIC', 'MANUAL', 'CVT', 'DCT'];
+export const Drivetrain = ['FWD', 'RWD', 'AWD', 'FOUR_WD'];
+export const StockStatus = ['IN_STOCK', 'ARRIVING_SOON', 'ON_ORDER'];
 ```
+
+---
+
+## Vehicle details
+
+Every detail is **optional**: an offering with none of them still works, and older offerings
+simply have them empty (`null`, or `[]` for lists).
+
+| Field | Type | Allowed / range |
+|---|---|---|
+| `bodyType` | text | SEDAN, SUV, HATCHBACK, COUPE, CONVERTIBLE, PICKUP, VAN, WAGON |
+| `seats` | integer | 1–60 |
+| `doors` | integer | 1–6 |
+| `regionalSpec` | text | GCC, US, EUROPEAN, JAPANESE, OTHER |
+| `condition` | text | NEW, DEMO (NEW when not given on create) |
+| `fuelType` | text | PETROL, DIESEL, HYBRID, PLUG_IN_HYBRID, ELECTRIC |
+| `engineSizeLitres` | decimal | 0.1–10.0 |
+| `cylinders` | integer | 0–16 (0 for electric) |
+| `horsepower` | integer | 1–2000 |
+| `torqueNm` | integer | 1–3000 |
+| `transmission` | text | AUTOMATIC, MANUAL, CVT, DCT |
+| `drivetrain` | text | FWD, RWD, AWD, FOUR_WD |
+| `topSpeedKmh` | integer | 1–500 |
+| `acceleration0To100` | decimal (seconds) | 1.0–30.0 |
+| `fuelEconomyL100km` | decimal | 0.0–50.0 |
+| `electricRangeKm` | integer | 1–2000 (EV / plug-in) |
+| `batteryKwh` | decimal | 1.0–300.0 (EV / plug-in) |
+| `exteriorColours` | list of text | up to 20, each up to 50 characters |
+| `interiorColours` | list of text | up to 20, each up to 50 characters |
+| `features` | list of codes | from `GET /vehicles/feature-options`, **Interior / Exterior / Features sections only** |
+| `stockStatus` | text | IN_STOCK, ARRIVING_SOON, ON_ORDER |
+| `deliveryWeeks` | integer | 0–104 |
+| `unitsAvailable` | integer | 0–10000 |
+
+- **Choice fields** accept any case, with spaces or dashes for underscores
+  (`"plug-in hybrid"` = `PLUG_IN_HYBRID`), and always come back upper-case.
+- **Colours** are trimmed. Blanks and repeats are dropped (case-insensitive), and the order you
+  send is kept.
+- **Features** use the same checklist as vehicles (see `VEHICLE_FEATURES_FRONTEND_GUIDE.md`).
+  Load it from `GET /vehicles/feature-options` and **hide the Modified section**, since a
+  showroom car is stock; a Modified code is refused. Radio groups (seat material, headlights)
+  allow one choice each.
+- **On update** a detail you leave out keeps its stored value. Lists: leave out = keep,
+  `[]` = clear, a list = replace.
 
 ---
 
@@ -227,7 +315,7 @@ export const CatalogueQuoteRequestStatus = {
 | PUT | `/companies/{companyId}/catalogue-offerings/{offeringId}/status?value=` | required, showroom owner | `ACTIVE` / `INACTIVE` / `ARCHIVED` |
 | GET | `/companies/{companyId}/catalogue-offerings` | none | that showroom's offerings |
 | GET | `/catalogue-offerings/{id}` | none | single offering |
-| GET | `/catalogue-offerings/browse?brand=&model=&minPrice=&maxPrice=&fromYear=&toYear=&companyId=&page=&size=&sortBy=&sortDirection=` | none | `ACTIVE` offerings only; brand/model are exact, case-insensitive matches; `minPrice`+`maxPrice` and `fromYear`+`toYear` must be sent in pairs; `page` default 0, `size` default 10 (max 100); `sortBy` ∈ `id,indicativePrice,modelYear,createdAt` (default `createdAt`); `sortDirection` `ASC`/`DESC` (default `DESC`) |
+| GET | `/catalogue-offerings/browse?brand=&model=&minPrice=&maxPrice=&fromYear=&toYear=&companyId=&bodyType=&fuelType=&transmission=&regionalSpec=&stockStatus=&page=&size=&sortBy=&sortDirection=` | none | `ACTIVE` offerings only; brand/model are exact, case-insensitive matches; `minPrice`+`maxPrice` and `fromYear`+`toYear` must be sent in pairs; `bodyType`/`fuelType`/`transmission`/`regionalSpec`/`stockStatus` match one value each; `page` default 0, `size` default 10 (max 100); `sortBy` ∈ `id,indicativePrice,modelYear,createdAt,horsepower` (default `createdAt`); `sortDirection` `ASC`/`DESC` (default `DESC`) |
 
 ### Quote requests — `/catalogue-quote-requests`
 
@@ -274,6 +362,34 @@ export const CatalogueQuoteRequestStatus = {
           "createdAt": "2026-09-08T08:55:00"
         }],
         "status": "ACTIVE",
+        "bodyType": "SUV",
+        "seats": 5,
+        "doors": 5,
+        "regionalSpec": "GCC",
+        "condition": "NEW",
+        "fuelType": "PETROL",
+        "engineSizeLitres": 3.0,
+        "cylinders": 6,
+        "horsepower": 381,
+        "torqueNm": 540,
+        "transmission": "AUTOMATIC",
+        "drivetrain": "AWD",
+        "topSpeedKmh": 250,
+        "acceleration0To100": 5.4,
+        "fuelEconomyL100km": 9.1,
+        "electricRangeKm": null,
+        "batteryKwh": null,
+        "exteriorColours": ["Carbon Black", "Mineral White"],
+        "interiorColours": ["Cognac leather"],
+        "features": {
+          "interior": [{ "code": "LEATHER_SEATS", "label": "Leather seats", "group": "SEATS" }],
+          "exterior": [{ "code": "PANORAMIC_ROOF", "label": "Panoramic roof", "group": null }],
+          "features": [{ "code": "CAMERA_360", "label": "360° camera", "group": null }],
+          "modified": []
+        },
+        "stockStatus": "IN_STOCK",
+        "deliveryWeeks": 0,
+        "unitsAvailable": 3,
         "createdAt": "2026-09-08T09:00:00",
         "updatedAt": "2026-09-08T09:00:00"
       }
@@ -359,6 +475,21 @@ Field validation messages:
 - `Model year is not valid` (if below 1900)
 - `Indicative price is required`
 - `Indicative price must be greater than zero`
+- Vehicle details out of range, for example `horsepower: Horsepower must be between 1 and 2000`,
+  `seats: Seats must be between 1 and 60`, `exteriorColours: At most 20 exterior colours`
+  (each number field's message names its range from the [Vehicle details](#vehicle-details) table)
+
+Vehicle detail values (`status: "failed"`, `code: "400"`):
+
+| Scenario | message |
+|---|---|
+| Unknown choice value | Invalid body type: `TRUCK`. Allowed: SEDAN, SUV, HATCHBACK, COUPE, CONVERTIBLE, PICKUP, VAN, WAGON (same pattern for regional spec, condition, fuel type, transmission, drivetrain, stock status) |
+| A colour over 50 characters | Exterior colour can be at most 50 characters: `<value>` |
+| Unknown feature code | Unknown feature: `<code>` |
+| Two options from one radio group | Choose only one of: Leather seats, Fabric seats |
+| A Modified feature code | Modified options don't apply to a showroom offering: `<codes>` |
+
+A bad value changes nothing: the whole create/update is refused.
 
 ### Browse
 
@@ -373,6 +504,7 @@ All of these return `status: "error"` with `code: "400"`.
 | `fromYear` greater than `toYear` | fromYear (`<from>`) cannot be greater than toYear (`<to>`) |
 | Unknown `sortBy` | Invalid sort field: `<value>`. Valid fields are: [...] |
 | `sortDirection` not ASC/DESC | Invalid sort direction: `<value>`. Must be ASC or DESC |
+| Unknown `bodyType` / `fuelType` / `transmission` / `regionalSpec` / `stockStatus` | Invalid body type: `<value>`. Allowed: ... (names the filter and lists its values) |
 
 ### Quote requests
 
@@ -403,7 +535,11 @@ All of these return `status: "error"` with `code: "400"`.
   a paginated grid. Each card links to the offering detail page. Price and year filters are
   range pickers: send both ends or neither (fill the open end with a sensible bound).
 - **Edit offering form**: pre-fill every field from the offering and send the whole form back.
-  Only send `imageIds` when the photos were changed.
+  Only send `imageIds` when the photos were changed. Group the vehicle details in sections
+  (Body, Engine & performance, Colours, Features, Availability); show `electricRangeKm` /
+  `batteryKwh` only for ELECTRIC / PLUG_IN_HYBRID, and `deliveryWeeks` for ARRIVING_SOON / ON_ORDER.
+- **Browse filters**: chips for body type, fuel, transmission, GCC spec and "In stock".
+  Cards can show `bodyType` · `fuelType` · `horsepower` hp and a stock badge.
 - **Offering detail** (any user): specs + photos + `companyName`; a "Request a quote" button
   for signed-in users who don't own the showroom. Disable it if `getMyQuotes` already shows a
   `PENDING`/`ACCEPTED` request on this offering.

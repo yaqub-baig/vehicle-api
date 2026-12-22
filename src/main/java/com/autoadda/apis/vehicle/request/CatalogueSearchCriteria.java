@@ -21,6 +21,12 @@ public class CatalogueSearchCriteria {
     private Integer fromYear;
     private Integer toYear;
     private Long companyId;
+    // Vehicle-detail filters (case-insensitive enum names; parsed by the service)
+    private String bodyType;
+    private String fuelType;
+    private String transmission;
+    private String regionalSpec;
+    private String stockStatus;
 
     // Pagination fields
     private Integer page;
@@ -34,7 +40,7 @@ public class CatalogueSearchCriteria {
     public static final String DEFAULT_SORT_BY = "createdAt";
     public static final String DEFAULT_SORT_DIRECTION = "DESC";
     public static final Set<String> VALID_SORT_FIELDS =
-            Set.of("id", "indicativePrice", "modelYear", "createdAt");
+            Set.of("id", "indicativePrice", "modelYear", "createdAt", "horsepower");
 
     public void validateRanges() {
         boolean hasMin = minPrice != null;
