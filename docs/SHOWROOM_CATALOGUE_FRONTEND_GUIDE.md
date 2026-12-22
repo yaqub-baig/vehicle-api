@@ -31,6 +31,9 @@ Key rules:
   It only sets that request to `ACCEPTED` and shares contact details on that request.
 - `buyerContact*` / `showroomContact*` on a quote response are `null` until `status == ACCEPTED`.
 - All offering/quote endpoints except the two public GETs require `X-Auto-Adda-Id`.
+- **Detect errors by `status !== 'success'`** (or by `code`). Most errors come back with
+  `status: "error"`, but some come back with `status: "failed"`: owner/type checks, unknown
+  company, invalid status value, and request-body validation. See [Error Responses](#error-responses).
 
 ---
 
@@ -62,6 +65,9 @@ export const createOffering = async (userId, companyId, data) => {
   return response.json();
 };
 
+// PUT needs the full form: brand, model, modelYear and indicativePrice are required here too.
+// imageIds: leave it out to keep the current photos, [] removes them all, a list replaces them.
+// status is optional ('ACTIVE' | 'INACTIVE' | 'ARCHIVED').
 export const updateOffering = async (userId, companyId, offeringId, data) => {
   const response = await fetch(`${API_BASE_URL}/companies/${companyId}/catalogue-offerings/${offeringId}`, {
     method: 'PUT',
@@ -90,7 +96,10 @@ export const getOfferingById = async (offeringId) => {
   return response.json();
 };
 
-// Public, paginated. All filters optional.
+// Public, paginated. All filters optional, BUT price and year are ranges sent in pairs:
+// minPrice + maxPrice together (both > 0, min <= max), fromYear + toYear together (from <= to).
+// Sending only one side of a pair is a 400. For a "min only" filter, send a high max
+// (and for "max only", send a min such as 1).
 export const browseOfferings = async ({
   brand, model, minPrice, maxPrice, fromYear, toYear, companyId,
   page = 0, size = 10, sortBy = 'createdAt', sortDirection = 'DESC'
@@ -98,10 +107,14 @@ export const browseOfferings = async ({
   const params = new URLSearchParams();
   if (brand) params.set('brand', brand);
   if (model) params.set('model', model);
-  if (minPrice != null) params.set('minPrice', minPrice);
-  if (maxPrice != null) params.set('maxPrice', maxPrice);
-  if (fromYear != null) params.set('fromYear', fromYear);
-  if (toYear != null) params.set('toYear', toYear);
+  if (minPrice != null && maxPrice != null) {
+    params.set('minPrice', minPrice);
+    params.set('maxPrice', maxPrice);
+  }
+  if (fromYear != null && toYear != null) {
+    params.set('fromYear', fromYear);
+    params.set('toYear', toYear);
+  }
   if (companyId != null) params.set('companyId', companyId);
   params.set('page', page);
   params.set('size', size);
@@ -210,11 +223,11 @@ export const CatalogueQuoteRequestStatus = {
 | Method | Path | Auth header | Notes |
 |---|---|---|---|
 | POST | `/companies/{companyId}/catalogue-offerings` | required, owner of a `NEW_CAR_SHOWROOM` | 201 on success |
-| PUT | `/companies/{companyId}/catalogue-offerings/{offeringId}` | required, showroom owner | full field update; `status` optional |
+| PUT | `/companies/{companyId}/catalogue-offerings/{offeringId}` | required, showroom owner | full form: `brand`, `model`, `modelYear`, `indicativePrice` required; `imageIds` omitted = keep photos, `[]` = remove all; `status` optional |
 | PUT | `/companies/{companyId}/catalogue-offerings/{offeringId}/status?value=` | required, showroom owner | `ACTIVE` / `INACTIVE` / `ARCHIVED` |
 | GET | `/companies/{companyId}/catalogue-offerings` | none | that showroom's offerings |
 | GET | `/catalogue-offerings/{id}` | none | single offering |
-| GET | `/catalogue-offerings/browse?brand=&model=&minPrice=&maxPrice=&fromYear=&toYear=&companyId=&page=&size=&sortBy=&sortDirection=` | none | paginated; `sortBy` ∈ `id,indicativePrice,modelYear,createdAt` |
+| GET | `/catalogue-offerings/browse?brand=&model=&minPrice=&maxPrice=&fromYear=&toYear=&companyId=&page=&size=&sortBy=&sortDirection=` | none | `ACTIVE` offerings only; brand/model are exact, case-insensitive matches; `minPrice`+`maxPrice` and `fromYear`+`toYear` must be sent in pairs; `page` default 0, `size` default 10 (max 100); `sortBy` ∈ `id,indicativePrice,modelYear,createdAt` (default `createdAt`); `sortDirection` `ASC`/`DESC` (default `DESC`) |
 
 ### Quote requests — `/catalogue-quote-requests`
 
@@ -226,8 +239,8 @@ export const CatalogueQuoteRequestStatus = {
 | PUT | `/{id}/cancel` | required, buyer | only while `PENDING` |
 | GET | `/{id}` | required, participant | contact fields only if `ACCEPTED` |
 | GET | `/my?status=` | required | buyer's own requests; `status` optional |
-| GET | `/offering/{offeringId}` | required, showroom owner | all requests on one offering |
-| GET | `/company/{companyId}` | required, showroom owner | inbox across the whole catalogue |
+| GET | `/offering/{offeringId}` | required, company owner | all requests on one offering (ownership checked, not company type) |
+| GET | `/company/{companyId}` | required, company owner | inbox across the whole catalogue (ownership checked, not company type) |
 
 ---
 
@@ -251,7 +264,15 @@ export const CatalogueQuoteRequestStatus = {
         "modelYear": 2026,
         "indicativePrice": 450000.00,
         "description": "In stock, Carbon Black.",
-        "images": [{ "id": 90, "filePath": "..." }],
+        "images": [{
+          "id": 90,
+          "fileName": "a1b2c3.jpg",
+          "originalFileName": "x5-front.jpg",
+          "filePath": "...",
+          "mediaType": "image/jpeg",
+          "size": 245678,
+          "createdAt": "2026-09-08T08:55:00"
+        }],
         "status": "ACTIVE",
         "createdAt": "2026-09-08T09:00:00",
         "updatedAt": "2026-09-08T09:00:00"
@@ -276,6 +297,10 @@ export const CatalogueQuoteRequestStatus = {
   "message": "Best price on this trim?",
   "responseMessage": null,
   "quotedPrice": null,
+  "rejectionReason": null,
+  "respondedAt": null,
+  "createdAt": "2026-09-08T10:00:00",
+  "updatedAt": "2026-09-08T10:00:00",
   "offering": { "id": 31, "brand": "BMW", "model": "X5", "...": "..." },
   "buyerName": "Sara K",
   "buyerContactEmail": null,
@@ -305,22 +330,68 @@ export const CatalogueQuoteRequestStatus = {
 
 ## Error Responses
 
-Errors come back with HTTP 200 and `status: "error"` (or 400/401 where Spring maps the
-exception). Check `code` / `message`.
+Errors come back with **HTTP 200**; check `status` and `code`. There are two shapes:
 
-| Scenario | code | message |
-|---|---|---|
-| Offering not found | 404 | Catalogue offering not found |
-| Caller is not the company owner | 401 | Only the company owner can perform this action |
-| Company is not a showroom | 401 | This company is not a NEW_CAR_SHOWROOM |
-| Invalid offering status value | 400 | Invalid catalogue offering status: `<value>` |
-| Quote on an inactive offering | 400 | This offering is no longer active |
-| Quote on your own showroom | 400 | You cannot request a quote on your own showroom |
-| Duplicate active quote request | 400 | You already have an active quote request for this offering |
-| Non-showroom responding to a quote | 403 | Only the showroom can respond to this quote request |
-| Responding to a resolved quote | 400 | This quote request has already been responded to |
-| Non-buyer cancelling | 403 | Only the buyer can cancel this quote request |
-| Non-participant reading a quote | 403 | You are not a participant in this quote request |
+- **Business errors from the services:** `status: "error"`, with the specific message.
+- **Errors raised as exceptions:** `status: "failed"`, handled by the global exception handler.
+
+So treat any `status` other than `"success"` as an error.
+
+> **Owner and showroom-type checks don't return a specific message.** The handler replaces
+> the text with a generic one, so "not the owner" and "not a NEW_CAR_SHOWROOM" look the same
+> to the app: `code: "401"`, `status: "failed"`, message *"Authentication is required and has
+> failed or has not yet been provided."* Show your own text, e.g. "Only the showroom owner can
+> do this".
+
+### Offerings
+
+| Scenario | status | code | message |
+|---|---|---|---|
+| Offering not found | error | 404 | Catalogue offering not found |
+| Company not found (create, or inbox by company) | failed | 404 | Company not found |
+| Caller isn't the company owner, or the company isn't a `NEW_CAR_SHOWROOM` | failed | 401 | Authentication is required and has failed or has not yet been provided. |
+| Invalid offering status value | failed | 400 | Invalid catalogue offering status: `<value>` |
+| Missing/invalid field on create **or update** | failed | 400 | Validation failed for one or more fields.: `brand: Brand is required` (one `field: message` per error, joined by `; `) |
+
+Field validation messages:
+- `Brand is required`
+- `Model is required`
+- `Model year is required`
+- `Model year is not valid` (if below 1900)
+- `Indicative price is required`
+- `Indicative price must be greater than zero`
+
+### Browse
+
+All of these return `status: "error"` with `code: "400"`.
+
+| Scenario | message |
+|---|---|
+| Only one of `minPrice` / `maxPrice` | Both minPrice and maxPrice must be provided together, or neither should be provided |
+| A price of zero or less | Price values must be positive numbers |
+| `minPrice` greater than `maxPrice` | minPrice (`<min>`) cannot be greater than maxPrice (`<max>`) |
+| Only one of `fromYear` / `toYear` | Both fromYear and toYear must be provided together, or neither should be provided |
+| `fromYear` greater than `toYear` | fromYear (`<from>`) cannot be greater than toYear (`<to>`) |
+| Unknown `sortBy` | Invalid sort field: `<value>`. Valid fields are: [...] |
+| `sortDirection` not ASC/DESC | Invalid sort direction: `<value>`. Must be ASC or DESC |
+
+### Quote requests
+
+| Scenario | status | code | message |
+|---|---|---|---|
+| Quote request not found | error | 404 | Quote request not found |
+| Offering not found (create, or inbox by offering) | error | 404 | Catalogue offering not found |
+| Quote on an inactive offering | error | 400 | This offering is no longer active |
+| Quote on your own showroom | error | 400 | You cannot request a quote on your own showroom |
+| Duplicate active (PENDING/ACCEPTED) quote request | error | 400 | You already have an active quote request for this offering |
+| Non-showroom accepting/rejecting a quote | error | 403 | Only the showroom can respond to this quote request |
+| Accepting/rejecting a quote that isn't PENDING | error | 400 | This quote request has already been responded to |
+| Non-buyer cancelling | error | 403 | Only the buyer can cancel this quote request |
+| Cancelling a quote that isn't PENDING | error | 400 | Only pending quote requests can be cancelled |
+| Non-participant reading a quote | error | 403 | You are not a participant in this quote request |
+| Non-owner reading an inbox (`/offering/{id}`, `/company/{id}`) | failed | 401 | Authentication is required and has failed or has not yet been provided. |
+| `offeringId` missing, or a message over 1000 characters | failed | 400 | Validation failed for one or more fields.: `offeringId: Offering id is required` / `message: Message must be at most 1000 characters` |
+| `responseMessage` over 1000 characters on accept | failed | 400 | Validation failed for one or more fields.: `responseMessage: Response message must be at most 1000 characters` |
 
 ---
 
@@ -330,7 +401,10 @@ exception). Check `code` / `message`.
   forms and an ACTIVE/INACTIVE/ARCHIVED toggle. Photo upload is the same
   `POST /mediafiles/upload` flow used elsewhere.
 - **Browse page** (any user): `browseOfferings` with brand/model/price/year filters; render as
-  a paginated grid. Each card links to the offering detail page.
+  a paginated grid. Each card links to the offering detail page. Price and year filters are
+  range pickers: send both ends or neither (fill the open end with a sensible bound).
+- **Edit offering form**: pre-fill every field from the offering and send the whole form back.
+  Only send `imageIds` when the photos were changed.
 - **Offering detail** (any user): specs + photos + `companyName`; a "Request a quote" button
   for signed-in users who don't own the showroom. Disable it if `getMyQuotes` already shows a
   `PENDING`/`ACCEPTED` request on this offering.
