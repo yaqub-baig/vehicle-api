@@ -3,6 +3,7 @@ package com.autoadda.apis.vehicle.mapper;
 import com.autoadda.apis.vehicle.dao.CompanyRepository;
 import com.autoadda.apis.vehicle.dao.MediaFileRepository;
 import com.autoadda.apis.vehicle.entity.CatalogueOffering;
+import com.autoadda.apis.vehicle.entity.Company;
 import com.autoadda.apis.vehicle.enums.*;
 import com.autoadda.apis.vehicle.exception.InvalidInputException;
 import com.autoadda.apis.vehicle.request.CatalogueOfferingRequest;
@@ -15,9 +16,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.when;
 
 /** Vehicle details on a showroom offering: create, partial update and response. */
 @ExtendWith(MockitoExtension.class)
@@ -176,5 +179,31 @@ class CatalogueOfferingMapperDetailsTest {
         assertEquals(List.of("CAMERA_360"), r.getFeatures().getFeatures().stream().map(i -> i.getCode()).toList());
         assertTrue(r.getFeatures().getModified().isEmpty());
         assertEquals(CatalogueStockStatus.IN_STOCK, r.getStockStatus());
+    }
+
+    @Test
+    void responseCarriesShowroomNameAndAddress() {
+        Company showroom = new Company();
+        showroom.setId(12L);
+        showroom.setName("AGMC");
+        showroom.setShowroomAddress("Sheikh Zayed Road, Al Quoz 1, Dubai");
+        when(companyRepository.findById(12L)).thenReturn(Optional.of(showroom));
+        CatalogueOffering o = mapper.toEntity(baseRequest(), 12L);
+
+        CatalogueOfferingResponse r = mapper.toResponse(o);
+
+        assertEquals("AGMC", r.getCompanyName());
+        assertEquals("Sheikh Zayed Road, Al Quoz 1, Dubai", r.getCompanyAddress());
+    }
+
+    @Test
+    void unknownCompanyLeavesNameAndAddressEmpty() {
+        when(companyRepository.findById(12L)).thenReturn(Optional.empty());
+        CatalogueOffering o = mapper.toEntity(baseRequest(), 12L);
+
+        CatalogueOfferingResponse r = mapper.toResponse(o);
+
+        assertNull(r.getCompanyName());
+        assertNull(r.getCompanyAddress());
     }
 }

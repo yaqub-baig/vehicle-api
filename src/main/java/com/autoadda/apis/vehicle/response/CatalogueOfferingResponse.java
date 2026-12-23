@@ -20,6 +20,8 @@ public class CatalogueOfferingResponse {
     private Long id;
     private Long companyId;
     private String companyName;
+    /** The showroom's address (Company.showroomAddress); null if the company has none. */
+    private String companyAddress;
     private String brand;
     private String model;
     private String trimName;

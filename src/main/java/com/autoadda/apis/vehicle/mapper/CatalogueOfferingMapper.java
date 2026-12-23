@@ -174,9 +174,10 @@ public class CatalogueOfferingMapper {
                 .updatedAt(entity.getUpdatedAt());
 
         if (entity.getCompanyId() != null) {
-            companyRepository.findById(entity.getCompanyId())
-                    .map(Company::getName)
-                    .ifPresent(builder::companyName);
+            // One lookup for both: the showroom's name and its address (Company.showroomAddress).
+            companyRepository.findById(entity.getCompanyId()).ifPresent(company -> builder
+                    .companyName(company.getName())
+                    .companyAddress(company.getShowroomAddress()));
         }
 
         return builder.build();

@@ -346,6 +346,7 @@ simply have them empty (`null`, or `[]` for lists).
         "id": 31,
         "companyId": 12,
         "companyName": "AGMC",
+        "companyAddress": "Sheikh Zayed Road, Al Quoz 1, Dubai",
         "brand": "BMW",
         "model": "X5",
         "trimName": "xDrive40i M Sport",
@@ -540,7 +541,8 @@ All of these return `status: "error"` with `code: "400"`.
   `batteryKwh` only for ELECTRIC / PLUG_IN_HYBRID, and `deliveryWeeks` for ARRIVING_SOON / ON_ORDER.
 - **Browse filters**: chips for body type, fuel, transmission, GCC spec and "In stock".
   Cards can show `bodyType` · `fuelType` · `horsepower` hp and a stock badge.
-- **Offering detail** (any user): specs + photos + `companyName`; a "Request a quote" button
+- **Offering detail** (any user): specs + photos + `companyName` and `companyAddress` (the
+  showroom's address, so buyers know where to visit; `null` if the showroom has none); a "Request a quote" button
   for signed-in users who don't own the showroom. Disable it if `getMyQuotes` already shows a
   `PENDING`/`ACCEPTED` request on this offering.
 - **Showroom inbox**: `getQuotesForCompany` — one list, filter by status; accept opens a small
